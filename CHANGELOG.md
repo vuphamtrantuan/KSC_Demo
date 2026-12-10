@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+### Added
+
+- Chatbot: bộ đếm lượt chat theo giờ lịch VN trong DB (`agent_chat_hour_quota` + RPC `get_agent_chat_quota` / `consume_agent_chat_quota`); tối đa **50**/giờ (dùng chung toàn hệ thống), reset khi sang giờ mới; hiển thị `đã dùng/50` trong khung trợ lý; `POST /api/agent` trả 429 khi hết lượt; `GET /api/agent/quota` đọc số hiện tại.
+
 ### Fixed
 
 - Vercel env: đồng bộ lại `ANTHROPIC_API_KEY` (đã xác nhận Messages API + `claude-sonnet-5-5` trả 200) cùng Supabase URL/anon/service_role với `web/.env.local` trước khi redeploy production.

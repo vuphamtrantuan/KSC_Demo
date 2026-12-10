@@ -1,4 +1,9 @@
 import { NextResponse } from "next/server";
+import {
+  AGENT_CHAT_HOUR_LIMIT,
+  consumeAgentChatQuota,
+  type AgentChatQuota,
+} from "@/lib/agentChatQuota";
 import { loadAgentContext } from "@/lib/agentContext";
 import {
   AGENT_TOOLS,
@@ -294,6 +299,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false }, { status: 503 });
     }
 
+    let quota: AgentChatQuota;
+    try {
+      quota = await consumeAgentChatQuota(AGENT_CHAT_HOUR_LIMIT);
+    } catch (error) {
+      logQuiet("agent quota", error);
+      return NextResponse.json({ ok: false, error: "quota_unavailable" }, { status: 503 });
+    }
+    if (!quota.allowed) {
+      return NextResponse.json(
+        { ok: false, error: "quota", quota },
+        { status: 429 },
+      );
+    }
+
     // Identity + filters from cookies only — ignore client query for auth.
     const context = await loadAgentContext();
     const pageQuery = context.pageQuery;
@@ -403,6 +422,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({
       ...parsed,
+      quota,
       usage: {
         responseMs: Date.now() - started,
         inputTokens,

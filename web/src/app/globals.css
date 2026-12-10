@@ -3523,6 +3523,29 @@ table.data tr.tot td {
   color: var(--muted);
 }
 
+.agent-quota {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--brand);
+}
+
+.agent-quota.is-limited {
+  color: var(--miss);
+}
+
+.agent-form textarea:disabled {
+  opacity: 0.6;
+  cursor: default;
+  background: #f7fafb;
+}
+
+.agent-chips button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .agent-head button,
 .agent-form button,
 .agent-chips button {

@@ -21,8 +21,25 @@ import {
   writeAgentChrome,
   type AgentChrome,
 } from "@/lib/agentChrome";
+import {
+  AGENT_CHAT_HOUR_LIMIT,
+  type AgentChatQuota,
+} from "@/lib/agentChatQuotaShared";
 
 type StoredTurns = { turns: ChatTurn[] };
+
+function quotaLabel(quota: AgentChatQuota | null): string {
+  if (!quota) return `…/${AGENT_CHAT_HOUR_LIMIT} lượt · giờ này`;
+  return `${quota.used}/${quota.limit} lượt · giờ này`;
+}
+
+function quotaExhaustedTurn(quota: AgentChatQuota): ChatTurn {
+  return {
+    id: `quota-${Date.now().toString(36)}`,
+    role: "agent",
+    text: `Đã hết ${quota.limit} lượt chat trong giờ này. Thử lại sau khi sang giờ mới.`,
+  };
+}
 
 type MetricPart = Extract<DemoPart, { kind: "metric" }>;
 type LinkPart = Extract<DemoPart, { kind: "link" }>;
@@ -156,6 +173,7 @@ export function AgentChat({ query = "" }: { query?: string }) {
   const [pending, setPending] = useState(false);
   const [turns, setTurns] = useState<ChatTurn[]>([WELCOME_TURN]);
   const [ready, setReady] = useState(false);
+  const [quota, setQuota] = useState<AgentChatQuota | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   // Chat history keyed by demo session cookie presence — not URL query.
   const sessionKey = chatStorageKey(query || "cookie-session");
@@ -165,6 +183,20 @@ export function AgentChat({ query = "" }: { query?: string }) {
   sessionKeyRef.current = sessionKey;
   const historyEmpty =
     !draft.trim() && !pending && turns.length === 1 && turns[0]?.id === "welcome";
+  const quotaBlocked = Boolean(quota && !quota.allowed);
+
+  async function refreshQuota() {
+    try {
+      const res = await fetch("/api/agent/quota", { method: "GET", cache: "no-store" });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        quota?: AgentChatQuota;
+      } | null;
+      if (res.ok && data?.quota) setQuota(data.quota);
+    } catch {
+      // Keep last known counter if the peek fails.
+    }
+  }
 
   useEffect(() => {
     setCollapsed(readAgentChrome().collapsed);
@@ -191,7 +223,24 @@ export function AgentChat({ query = "" }: { query?: string }) {
     setDraft("");
     setPending(false);
     setReady(true);
+    void refreshQuota();
   }, [sessionKey]);
+
+  useEffect(() => {
+    if (collapsed) return;
+    void refreshQuota();
+  }, [collapsed]);
+
+  useEffect(() => {
+    if (!quota?.resetsAt || quota.allowed) return;
+    const resetMs = Date.parse(quota.resetsAt);
+    if (!Number.isFinite(resetMs)) return;
+    const delay = Math.max(resetMs - Date.now() + 250, 1000);
+    const timer = window.setTimeout(() => {
+      void refreshQuota();
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [quota?.allowed, quota?.resetsAt]);
 
   useEffect(() => {
     function onChrome(event: Event) {
@@ -231,7 +280,7 @@ export function AgentChat({ query = "" }: { query?: string }) {
 
   async function push(text: string) {
     const clean = text.trim();
-    if (!clean || pending) return;
+    if (!clean || pending || quotaBlocked) return;
     const askedEpoch = epochRef.current;
     const history = turns
       .filter((turn) => turn.id !== "welcome")
@@ -254,15 +303,22 @@ export function AgentChat({ query = "" }: { query?: string }) {
         body: JSON.stringify({ message: clean, query, turns: history }),
       });
       if (sessionKeyRef.current !== askedAs || epochRef.current !== askedEpoch) return;
-      if (res.status === 401 || res.status === 503) {
-        setTurns((current) => [...current, replyFor(clean, query, [...turns, userTurn])]);
-        return;
-      }
       const data = (await res.json().catch(() => null)) as {
         text?: string;
         surface?: DemoSurface;
         usage?: { inputTokens?: number; outputTokens?: number };
+        quota?: AgentChatQuota;
+        error?: string;
       } | null;
+      if (data?.quota) setQuota(data.quota);
+      if (res.status === 429 && data?.quota) {
+        setTurns((current) => [...current, quotaExhaustedTurn(data.quota!)]);
+        return;
+      }
+      if (res.status === 401 || res.status === 503) {
+        setTurns((current) => [...current, replyFor(clean, query, [...turns, userTurn])]);
+        return;
+      }
       const responseMs = Math.round(performance.now() - started);
       if (sessionKeyRef.current !== askedAs || epochRef.current !== askedEpoch) return;
       const replyText = data?.text?.trim();
@@ -307,6 +363,12 @@ export function AgentChat({ query = "" }: { query?: string }) {
         <div>
           <strong>Trợ lý</strong>
           <span>Giám sát truyền thông</span>
+          <span
+            className={`agent-quota${quotaBlocked ? " is-limited" : ""}`}
+            aria-live="polite"
+          >
+            {quotaLabel(quota)}
+          </span>
         </div>
         <div className="agent-head-actions">
           <button
@@ -333,11 +395,19 @@ export function AgentChat({ query = "" }: { query?: string }) {
           </div>
         ))}
         {pending ? <p className="agent-pending">Đang trả lời…</p> : null}
+        {quotaBlocked ? (
+          <p className="agent-pending">Đã hết lượt trong giờ này — đợi giờ mới để chat tiếp.</p>
+        ) : null}
       </div>
 
       <div className="agent-chips">
         {DEMO_PROMPTS.map((prompt) => (
-          <button key={prompt.id} type="button" onClick={() => push(prompt.text)}>
+          <button
+            key={prompt.id}
+            type="button"
+            disabled={pending || quotaBlocked}
+            onClick={() => push(prompt.text)}
+          >
             {prompt.label}
           </button>
         ))}
@@ -357,7 +427,12 @@ export function AgentChat({ query = "" }: { query?: string }) {
           id="agent-draft"
           rows={2}
           value={draft}
-          placeholder="Hỏi tồn đọng, KPI, quy định, phòng…"
+          placeholder={
+            quotaBlocked
+              ? "Hết lượt chat giờ này…"
+              : "Hỏi tồn đọng, KPI, quy định, phòng…"
+          }
+          disabled={pending || quotaBlocked}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
@@ -366,7 +441,7 @@ export function AgentChat({ query = "" }: { query?: string }) {
             }
           }}
         />
-        <button type="submit" disabled={!draft.trim() || pending}>
+        <button type="submit" disabled={!draft.trim() || pending || quotaBlocked}>
           Gửi
         </button>
       </form>
