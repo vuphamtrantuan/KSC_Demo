@@ -74,6 +74,10 @@ export async function POST(request: Request) {
       .eq("submission_id", body.submission_id);
     if (upErr) throw new Error(upErr.message);
 
+    const isDuplicate = assessed.hardBlocks.some(
+      (flag) =>
+        flag === "DUPLICATE_ACTION" || flag === "DUPLICATE_CANONICAL_POST",
+    );
     const promoted = await syncSubmissionToActivity(
       supabase,
       {
@@ -82,6 +86,7 @@ export async function POST(request: Request) {
         in_window: assessed.inWindow,
       },
       body.status,
+      { isDuplicate },
     );
 
     const recompute = await recomputeScores();

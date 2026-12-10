@@ -4,10 +4,16 @@
 
 ### Fixed
 
+- CSV xuất KPI khớp Excel: cùng sheet `KPI` (cùng hàng/cột/ô); CSV sinh từ worksheet XLSX, dấu phân cách `;` + dòng `sep=;` + UTF-8 BOM để Excel (locale VN) mở đủ cột như file `.xlsx` thay vì dồn một cột / trông thiếu dữ liệu.
+- Nộp minh chứng trùng: API trả `hard_blocks` / `duplicate_of` / `can_verify`; form hiện banner lỗi rõ («không thể duyệt» + hồ sơ gốc); hàng đợi sắp mới nhất trước + ghi chú chặn Duyệt trên thẻ; activity dùng `task_date` checklist và gắn `is_duplicate` khi trùng để còn hiện trong danh sách ngày / Bản ghi.
+- Xuất Excel/CSV: không còn sheet/khối `Bo_loc` (liệt kê bộ lọc); chỉ xuất dữ liệu KPI đã áp dụng bộ lọc hiện tại (phòng/team/NV/ngày/metric/pilot) giống màn giám sát.
+- CSV xuất KPI thiếu cột: header trước đây lấy từ hàng đầu (tổng phòng) nên bỏ `department_id` / `team` / `pilot` / `in_window` của hàng nhân viên; giờ schema scope đủ cột + gom header từ mọi hàng.
+- Xuất KPI: `format=xlsx` trả file Excel thật (sheet `KPI`); cùng bộ lọc `avi_scope` với màn giám sát (`getScopedScores`, metrics active); company/department = object×metric (FR-08), employee = ngày×metric kèm POST chế biến/tự phát triển (FR-07).
 - Nộp minh chứng trên Vercel: không ghi `public/evidence` (EROFS `/var/task`); upload ảnh vào Supabase Storage bucket public `evidence`, URL xem qua `storage/v1/object/public/…`; hash ảnh đọc từ Storage khi không có file local.
 
 ### Added
 
+- Script `web/scripts/check-export-parity.ts`: kiểm tra CSV/Excel cùng số hàng/cột/ô (company/department/employee), BOM + `sep=;`.
 - Chatbot: bộ đếm lượt chat theo giờ lịch VN trong DB (`agent_chat_hour_quota` + RPC `get_agent_chat_quota` / `consume_agent_chat_quota`); tối đa **50**/giờ (dùng chung toàn hệ thống), reset khi sang giờ mới; hiển thị `đã dùng/50` trong khung trợ lý; `POST /api/agent` trả 429 khi hết lượt; `GET /api/agent/quota` đọc số hiện tại.
 
 ### Fixed

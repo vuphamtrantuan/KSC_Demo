@@ -159,7 +159,12 @@ export async function POST(request: Request) {
       assessed.flags.push("NEAR_DUPLICATE_IMAGE_SUSPECTED");
     }
     const warnings = assessed.flags;
+    const hardBlocks = assessed.hardBlocks;
     const canonical = assessed.canonicalObjectId;
+    const isDuplicate = hardBlocks.some(
+      (flag) =>
+        flag === "DUPLICATE_ACTION" || flag === "DUPLICATE_CANONICAL_POST",
+    );
 
     const row = {
       submission_id: submissionId,
@@ -200,6 +205,7 @@ export async function POST(request: Request) {
         in_window: assessed.inWindow,
       },
       "PENDING",
+      { isDuplicate },
     );
     const recompute = await recomputeScores();
 
@@ -210,6 +216,8 @@ export async function POST(request: Request) {
       entity_id: submissionId,
       detail: {
         warnings,
+        hard_blocks: hardBlocks,
+        duplicate_of: assessed.duplicateOfId,
         image_file: imageFileName,
         task_date: taskDate,
         recompute,
@@ -224,6 +232,9 @@ export async function POST(request: Request) {
       task_date: taskDate,
       warnings,
       warning_messages: assessed.messages,
+      hard_blocks: hardBlocks,
+      can_verify: hardBlocks.length === 0,
+      duplicate_of: assessed.duplicateOfId,
       image_file: imageFileName,
       recompute,
     });

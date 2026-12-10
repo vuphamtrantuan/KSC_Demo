@@ -173,10 +173,11 @@ export function EvidenceReview({
     setShown(PAGE);
   }
 
+  // Newest first so a just-submitted duplicate is easy to find.
   const ordered = [...rows].sort(
     (a, b) =>
-      a.submitted_at.localeCompare(b.submitted_at) ||
-      a.submission_id.localeCompare(b.submission_id),
+      b.submitted_at.localeCompare(a.submitted_at) ||
+      b.submission_id.localeCompare(a.submission_id),
   );
   const visible = ordered.slice(0, shown);
 
@@ -326,6 +327,16 @@ export function EvidenceReview({
                     ) : (
                       <span className="sub">Không có cảnh báo</span>
                     )}
+                    {verifyBlocked ? (
+                      <p className="queue-block-note" role="status">
+                        Không thể duyệt:{" "}
+                        {warningLabels(assessed?.hardBlocks ?? []).join(", ")}
+                        {assessed?.duplicateOfId
+                          ? ` · Hồ sơ gốc ${assessed.duplicateOfId}`
+                          : ""}
+                        . Dùng Từ chối hoặc Yêu cầu bổ sung.
+                      </p>
+                    ) : null}
                     {assessed ? (
                       <div className="queue-compare">
                         <CompareLine

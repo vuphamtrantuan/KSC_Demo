@@ -210,6 +210,9 @@ export function SubmitForm({
         submitted_at?: string;
         warnings?: string[];
         warning_messages?: string[];
+        hard_blocks?: string[];
+        can_verify?: boolean;
+        duplicate_of?: string | null;
       } | null;
       if (!res.ok || !json?.ok || !json.submission_id) {
         setFormMsg({
@@ -235,12 +238,29 @@ export function SubmitForm({
         json.warning_messages && json.warning_messages.length
           ? json.warning_messages
           : warningLabels(json.warnings ?? []);
-      setFormMsg({
-        kind: "ok",
-        text: labels.length
-          ? `Đã nộp ${json.submission_id} → PENDING. ${labels.join("; ")}.`
-          : `Đã nộp ${json.submission_id} → PENDING (chờ kiểm tra).`,
-      });
+      const hardBlocks = json.hard_blocks ?? [];
+      const blocked = hardBlocks.length > 0 || json.can_verify === false;
+      const duplicateOf = json.duplicate_of?.trim() || "";
+      if (blocked) {
+        const reason =
+          labels.length > 0
+            ? labels.join("; ")
+            : warningLabels(hardBlocks).join(", ");
+        const origin = duplicateOf
+          ? ` Hồ sơ gốc: ${duplicateOf}.`
+          : "";
+        setFormMsg({
+          kind: "err",
+          text: `Đã ghi nhận ${json.submission_id} nhưng không thể duyệt: ${reason}.${origin} Hồ sơ vẫn trong hàng đợi (Đang chờ duyệt).`,
+        });
+      } else {
+        setFormMsg({
+          kind: "ok",
+          text: labels.length
+            ? `Đã nộp ${json.submission_id} → PENDING. ${labels.join("; ")}.`
+            : `Đã nộp ${json.submission_id} → PENDING (chờ kiểm tra).`,
+        });
+      }
       setCompanyPostId("");
       setSubmittedUrl("");
       clearImage();

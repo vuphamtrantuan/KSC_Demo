@@ -1,11 +1,22 @@
 import { NextResponse } from "next/server";
-import { aggregateEmployee, aggregateScope, pct } from "@/lib/aggregate";
 import { getDemoSession } from "@/lib/demoSession";
-import { buildAppFilters } from "@/lib/filters";
-import { listBrokers, listScores } from "@/lib/queries";
+import {
+  bundleToCsv,
+  bundleToXlsx,
+  buildExportBundle,
+  type ExportLevel,
+} from "@/lib/exportKpi";
+import { ALL_PLATFORMS, buildAppFilters } from "@/lib/filters";
+import { listBrokers } from "@/lib/queries";
 import { getScopeCookie } from "@/lib/scopeCookie.server";
+import { getScopedScores } from "@/lib/scopedScores";
+import type { Broker, ScoreDaily } from "@/lib/types";
 
-/** GET /api/export?level=company|department|employee&format=csv */
+/**
+ * GET /api/export?level=company|department|employee&format=csv|xlsx
+ * Scope (dates, dept, team, broker, metrics, platforms, pilot) comes from
+ * avi_scope cookie — same source as the monitor UI.
+ */
 export async function GET(request: Request) {
   const session = await getDemoSession();
   if (!session) {
@@ -15,66 +26,74 @@ export async function GET(request: Request) {
   const scope = await getScopeCookie();
   const filters = buildAppFilters(session, scope);
   const { searchParams } = new URL(request.url);
-  const level = searchParams.get("level") ?? "company";
 
-  const brokers = await listBrokers({
-    pilotOnly: filters.pilotOnly,
-    departmentId:
-      filters.role === "manager"
-        ? filters.departmentId
-        : filters.filterDept || undefined,
-    brokerId:
-      level === "employee"
-        ? filters.filterBroker ||
-          (filters.role === "broker" ? filters.brokerId : undefined)
-        : filters.role === "broker"
-          ? filters.brokerId
-          : undefined,
-    team: filters.team,
-    session: filters.session,
-  });
-  const scores = await listScores(
-    brokers.map((b) => b.broker_id),
-    { dateFrom: filters.dateFrom, dateTo: filters.dateTo },
-  );
+  const levelRaw = searchParams.get("level") ?? "company";
+  const level: ExportLevel =
+    levelRaw === "employee" || levelRaw === "department"
+      ? levelRaw
+      : "company";
 
-  let csv = "";
+  const formatRaw = (searchParams.get("format") ?? "csv").toLowerCase();
+  const format = formatRaw === "xlsx" ? "xlsx" : "csv";
+
+  // Same broker scope as /monitor (dept / team / broker / pilot / role).
+  const departmentId =
+    filters.role === "manager"
+      ? filters.departmentId
+      : filters.filterDept || undefined;
+
+  let brokers: Broker[];
   if (level === "employee") {
-    csv =
-      "broker_id,metric,target,verified,in_window,pending,unavailable,shortfall\n";
-    for (const b of brokers) {
-      const { byMetric } = aggregateEmployee(
-        scores.filter((s) => s.broker_id === b.broker_id),
-      );
-      for (const [metric, row] of byMetric.entries()) {
-        csv += `${b.broker_id},${metric},${row.target},${row.verified},${row.inWindow},${row.pending},${row.unavailable},${row.shortfall}\n`;
-      }
-    }
+    const selected =
+      filters.role === "broker"
+        ? filters.brokerId
+        : filters.filterBroker || filters.brokerId;
+    brokers = selected
+      ? ((await listBrokers({
+          brokerId: selected,
+          session: filters.session,
+        })) as Broker[])
+      : [];
   } else {
-    const { departments, company } = aggregateScope(brokers, scores);
-    if (level === "company") {
-      csv =
-        "scope,metric,target,verified,volume_rate,achieved,short,unverified\n";
-      for (const m of ["LIKE", "SHARE", "COMMENT", "POST"]) {
-        const row = company.metrics[m];
-        csv += `COMPANY,${m},${row.target},${row.verified},${pct(row.volumeRate)},${row.achievedPeopleDays},${row.shortPeopleDays},${row.unverifiedPeopleDays}\n`;
-      }
-    } else {
-      csv =
-        "department_id,department_name,metric,target,verified,volume_rate,achieved,short,unverified\n";
-      for (const d of departments) {
-        for (const m of ["LIKE", "SHARE", "COMMENT", "POST"]) {
-          const row = d.metrics[m];
-          csv += `${d.department_id},${d.department_name},${m},${row.target},${row.verified},${pct(row.volumeRate)},${row.achievedPeopleDays},${row.shortPeopleDays},${row.unverifiedPeopleDays}\n`;
-        }
-      }
-    }
+    brokers = (await listBrokers({
+      pilotOnly: filters.pilotOnly,
+      departmentId,
+      team: filters.team,
+      session: filters.session,
+    })) as Broker[];
   }
 
-  return new NextResponse(csv, {
+  // Same as monitor: KPI denominators stay all-platform (rule aggregate).
+  // dateFrom/dateTo/metrics from avi_scope shape the exported KPI rows.
+  const scores = (await getScopedScores(
+    brokers.map((b) => b.broker_id),
+    { ...filters, platforms: [...ALL_PLATFORMS] },
+  )) as ScoreDaily[];
+
+  const bundle = buildExportBundle({
+    level,
+    filters,
+    brokers,
+    scores,
+  });
+
+  if (format === "xlsx") {
+    const buffer = bundleToXlsx(bundle);
+    return new NextResponse(new Uint8Array(buffer), {
+      headers: {
+        "Content-Type":
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="${bundle.filenameBase}.xlsx"`,
+      },
+    });
+  }
+
+  // Uint8Array keeps UTF-8 BOM intact for Excel double-click.
+  const csv = Buffer.from(bundleToCsv(bundle), "utf8");
+  return new NextResponse(new Uint8Array(csv), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="kpi_${level}.csv"`,
+      "Content-Disposition": `attachment; filename="${bundle.filenameBase}.csv"`,
     },
   });
 }

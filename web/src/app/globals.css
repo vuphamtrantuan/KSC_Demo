@@ -2525,6 +2525,17 @@ table.data tr.tot td {
   border-color: #f3c1c1;
 }
 
+.queue-block-note {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--miss) 10%, #fff);
+  border: 1px solid color-mix(in srgb, var(--miss) 30%, var(--line));
+  color: var(--ink);
+}
+
 .queue-compare {
   margin-top: 6px;
   font-size: 11px;

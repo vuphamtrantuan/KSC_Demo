@@ -113,6 +113,8 @@ export type AssessResult = {
   /** One concrete sentence per flag. Empty when there is no warning. */
   messages: string[];
   hardBlocks: string[];
+  /** Prior submission that occupies the same LIKE/SHARE/COMMENT slot, if any. */
+  duplicateOfId: string | null;
   inWindow: boolean;
   comparison: EvidenceComparison;
 };
@@ -780,6 +782,7 @@ export function assessSubmission(
     if (reused) flags.add("IMAGE_REUSED");
   }
 
+  let duplicateOfId: string | null = null;
   if (isPost && canonical) {
     const peers = context.submissions.filter((other) => {
       if (other.metric !== "POST") return false;
@@ -824,10 +827,19 @@ export function assessSubmission(
     // the owner row, so POST is not counted twice.
     if (verifiedPost || verifiedSibling || (!isPrimary && otherPeers)) {
       flags.add("DUPLICATE_CANONICAL_POST");
+      if (!isPrimary && primary?.submission_id) {
+        duplicateOfId = primary.submission_id;
+      } else {
+        const sibling = peers.find(
+          (other) =>
+            other.submission_id !== submission.submission_id &&
+            (other.status ?? "").toUpperCase() === "VERIFIED",
+        );
+        duplicateOfId = sibling?.submission_id ?? primary?.submission_id ?? null;
+      }
     }
   }
 
-  let duplicateOfId: string | null = null;
   if (ACTION_METRICS.has(metric)) {
     const others = context.submissions.filter(
       (other) =>
@@ -924,7 +936,9 @@ export function assessSubmission(
       return `Sai chủ tài khoản: khai ${submission.account_claim || "—"}, nguồn ${vPost.owner_account_id}`;
     }
     if (flag === "DUPLICATE_CANONICAL_POST" && canonical) {
-      return `Trùng ID bài ${canonical}`;
+      return duplicateOfId
+        ? `Trùng ID bài ${canonical} (hồ sơ gốc ${duplicateOfId})`
+        : `Trùng ID bài ${canonical}`;
     }
     if (flag === "DUPLICATE_ACTION") {
       return duplicateOfId
@@ -956,6 +970,7 @@ export function assessSubmission(
     flags: ordered,
     messages,
     hardBlocks: ordered.filter((flag) => isHardFlag(flag, metric)),
+    duplicateOfId,
     inWindow,
     comparison: {
       account: {
