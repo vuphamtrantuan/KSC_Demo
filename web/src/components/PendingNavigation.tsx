@@ -180,6 +180,7 @@ export function useSoftNavigate() {
   const ctx = useContext(PendingNavContext);
   const navigateFn = ctx?.navigate;
   const applyScopeFn = ctx?.applyScope;
+  const isPending = ctx?.isPending ?? false;
 
   const navigate = useCallback(
     (
@@ -220,5 +221,5 @@ export function useSoftNavigate() {
     [applyScopeFn, router],
   );
 
-  return { isPending: ctx?.isPending ?? false, navigate, applyScope };
+  return { isPending, navigate, applyScope };
 }

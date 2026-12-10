@@ -115,6 +115,7 @@ export default async function CatalogPage() {
                       href={withFilters("/monitor", undefined, {
                         broker: b.broker_id,
                         filterDept: b.department_id,
+                        team: b.team,
                       })}
                     >
                       KPI ›

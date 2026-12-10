@@ -15,7 +15,9 @@ import {
 } from "@/lib/queueFilters";
 import {
   applyScopePatch,
+  DEFAULT_SCOPE,
   readScopeCookieClient,
+  SCOPE_CHANGE_EVENT,
   type ScopePatch,
   type ScopeState,
 } from "@/lib/scopeCookie";
@@ -58,10 +60,16 @@ export function QueueFilters({
   departmentId?: string;
 }) {
   const { applyScope } = useSoftNavigate();
-  const [scope, setScope] = useState<ScopeState>(() => readScopeCookieClient());
+  const [scope, setScope] = useState<ScopeState>(DEFAULT_SCOPE);
 
   useEffect(() => {
+    function onScope(e: Event) {
+      const detail = (e as CustomEvent<ScopeState>).detail;
+      setScope(detail ?? readScopeCookieClient());
+    }
     setScope(readScopeCookieClient());
+    window.addEventListener(SCOPE_CHANGE_EVENT, onScope);
+    return () => window.removeEventListener(SCOPE_CHANGE_EVENT, onScope);
   }, []);
 
   const filters = parseQueueFilters(scope);

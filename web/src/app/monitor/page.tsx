@@ -202,6 +202,7 @@ export default async function MonitorPage() {
       { data: interactions },
       { data: posts },
       { data: submissions },
+      platformEvents,
     ] = await Promise.all([
       supabase
         .from("accounts")
@@ -244,7 +245,61 @@ export default async function MonitorPage() {
             .eq("broker_id", broker.broker_id)
             .eq("task_date", taskDate)
         : emptySubs,
+      loadPlatformEvents(
+        [broker.broker_id],
+        filters.dateFrom,
+        filters.dateTo,
+      ),
     ]);
+
+    const { byMetric } = aggregateEmployee(scores);
+    const employeeMetrics: Record<
+      string,
+      {
+        target: number;
+        verified: number;
+        volumeRate: number | null;
+        achievedPeopleDays: number;
+        shortPeopleDays: number;
+        unverifiedPeopleDays: number;
+        determinablePeopleDays?: number;
+        pendingCount?: number;
+        unavailableCount?: number;
+      }
+    > = {};
+    for (const m of ["LIKE", "SHARE", "COMMENT", "POST"] as const) {
+      const row = byMetric.get(m)!;
+      const shortPeopleDays = Math.max(
+        0,
+        row.daysDeterminable - row.daysAchieved,
+      );
+      employeeMetrics[m] = {
+        target: row.target,
+        verified: row.verified,
+        volumeRate: row.target === 0 ? null : row.verified / row.target,
+        achievedPeopleDays: row.daysAchieved,
+        shortPeopleDays,
+        unverifiedPeopleDays: row.daysUnverified,
+        determinablePeopleDays: row.daysDeterminable,
+        pendingCount: row.pending,
+        unavailableCount: row.unavailable,
+      };
+    }
+    const employeePlatformStats = buildPlatformStats(
+      [broker.broker_id],
+      filters.dateFrom,
+      filters.dateTo,
+      rules,
+      platformEvents,
+    );
+    const workGap = Object.values(employeeMetrics).reduce(
+      (a, c) => a + Math.max(0, c.target - c.verified),
+      0,
+    );
+    const peopleGap = Object.values(employeeMetrics).reduce(
+      (a, c) => a + c.shortPeopleDays,
+      0,
+    );
 
     /** Overlay submission image filenames onto EV-/PV- activity rows. */
     const imageByActivityId = new Map<string, string>();
@@ -316,6 +371,24 @@ export default async function MonitorPage() {
         exportLevel="employee"
         showPlatformFilter={false}
       >
+        <KpiFrame
+          metrics={employeeMetrics}
+          platformStats={employeePlatformStats}
+          tableTitle="Tổng hợp kỳ · công việc hoàn thành"
+          tableHint={`${broker.display_name} · ${filters.dateFrom} → ${filters.dateTo}`}
+          rows={[
+            {
+              id: broker.broker_id,
+              title: broker.display_name,
+              subtitle: `${broker.broker_id} · ${broker.team}`,
+              tag: broker.pilot ? "Pilot" : undefined,
+              metrics: employeeMetrics,
+              workReviewCount: workGap,
+              peopleReviewCount: peopleGap,
+              reviewCount: peopleGap > 0 ? 1 : 0,
+            },
+          ]}
+        />
         <Suspense fallback={null}>
           <EmployeeKpiPanel
             broker={broker as Broker}
@@ -440,6 +513,7 @@ export default async function MonitorPage() {
         href: withFilters("/monitor", undefined, {
           broker: b.broker_id,
           filterDept: b.department_id,
+          team: b.team,
         }),
       };
     });
@@ -561,6 +635,9 @@ export default async function MonitorPage() {
       reviewCount: d.reviewList.length,
       href: withFilters("/monitor", undefined, {
         filterDept: d.department_id,
+        // Clear lower drill-downs so Phòng filter fills and mode stays department.
+        team: null,
+        broker: null,
       }),
     };
   });

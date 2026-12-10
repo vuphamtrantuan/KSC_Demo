@@ -160,8 +160,9 @@ export function withFilters(
   const path = href.split("?")[0] || href;
   const next = new URLSearchParams();
   for (const [k, v] of Object.entries(patch)) {
-    if (v === undefined || v === null || v === "") continue;
-    next.set(k, v);
+    // undefined = leave unchanged; null/"" = explicit clear (SoftLink absorb).
+    if (v === undefined) continue;
+    next.set(k, v ?? "");
   }
   const q = next.toString();
   return q ? `${path}?${q}` : path;

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { type ScreenId } from "@/lib/access";
+import { getScopeCookie } from "@/lib/scopeCookie.server";
 import type { DemoRole, SessionContext } from "@/lib/types";
 import { AgentChat } from "./AgentChat";
 import { ExportMenu } from "./ExportMenu";
@@ -53,8 +54,9 @@ function FilterBarFallback({
  * App chrome — TopBar, floating assistant, optional FilterBar.
  * Filter state is cookie-only; soft-load content via skeleton.
  * Provider wraps TopBar so feature-nav SoftLinks reset filters + close chat.
+ * Reads avi_scope on the server so drill-down pre-fills Phòng/Team/NV.
  */
-export function AppShell({
+export async function AppShell({
   children,
   title,
   crumb,
@@ -84,6 +86,7 @@ export function AppShell({
   const session: SessionContext = { role };
   if (brokerId) session.brokerId = brokerId;
   if (departmentId) session.departmentId = departmentId;
+  const initialScope = await getScopeCookie();
 
   return (
     <div className="app-shell">
@@ -122,6 +125,7 @@ export function AppShell({
                     role={role}
                     departmentId={departmentId}
                     showPlatformFilter={showPlatformFilter}
+                    initialScope={initialScope}
                   />
                 </Suspense>
               ) : null}

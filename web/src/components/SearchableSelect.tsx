@@ -52,7 +52,8 @@ export function SearchableSelect({
   const [mounted, setMounted] = useState(false);
 
   const selected = options.find((o) => o.value === value);
-  const display = open ? query : selected?.label ?? "";
+  // Keep the selected id visible while options load (avoid empty → "Tất cả" look).
+  const display = open ? query : selected?.label ?? (value || "");
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

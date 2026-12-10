@@ -4,6 +4,9 @@ const DEFAULT_METRICS = ["LIKE", "SHARE", "COMMENT", "POST"];
 /** Cookie holding KPI / queue / UI filters (never shown in the address bar). */
 export const SCOPE_COOKIE = "avi_scope";
 
+/** Browser event when avi_scope is written — FilterBar / QueueFilters re-sync UI. */
+export const SCOPE_CHANGE_EVENT = "avi:scope";
+
 export type ScopeState = {
   pilot: boolean;
   dateFrom: string;
@@ -114,6 +117,11 @@ export function serializeScopeCookie(scope: ScopeState): string {
 export function writeScopeCookieClient(scope: ScopeState) {
   const value = encodeURIComponent(serializeScopeCookie(scope));
   document.cookie = `${SCOPE_COOKIE}=${value}; path=/; max-age=2592000; SameSite=Lax`;
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent(SCOPE_CHANGE_EVENT, { detail: scope }),
+    );
+  }
 }
 
 export function readScopeCookieClient(): ScopeState {

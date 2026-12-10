@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ALL_PLATFORMS } from "@/lib/filters";
 import {
   getFilterOptionsCached,
@@ -10,8 +10,10 @@ import {
 } from "@/lib/filterOptionsCache";
 import {
   applyScopePatch,
+  DEFAULT_SCOPE,
   patchScopeCookieClient,
   readScopeCookieClient,
+  SCOPE_CHANGE_EVENT,
   type ScopePatch,
   type ScopeState,
 } from "@/lib/scopeCookie";
@@ -20,6 +22,19 @@ import { DateRangePicker } from "./DateRangePicker";
 import { useSoftNavigate } from "./PendingNavigation";
 import { PlatformIcon, platformLabel } from "./PlatformIcon";
 import { SearchableSelect } from "./SearchableSelect";
+
+/** Stable fingerprint so FilterBar re-hydrates after soft-nav RSC refresh. */
+function scopeSelectKey(scope: ScopeState): string {
+  return [
+    scope.filterDept,
+    scope.team,
+    scope.broker,
+    scope.dateFrom,
+    scope.dateTo,
+    scope.period,
+    scope.pilot ? "1" : "0",
+  ].join("|");
+}
 
 const PERIOD_PRESETS = [
   { id: "today", label: "Hôm nay", days: 1 },
@@ -68,6 +83,7 @@ export function FilterBar({
   role = "executive",
   departmentId = "",
   showPlatformFilter = true,
+  initialScope,
 }: {
   role?: "broker" | "manager" | "executive" | "reviewer";
   /** Manager's locked department from signed session. */
@@ -75,26 +91,54 @@ export function FilterBar({
   /** @deprecated kept for call-site compat */
   query?: string;
   showPlatformFilter?: boolean;
+  /** Server-read avi_scope so drill-down paints Phòng/Team/NV already filled. */
+  initialScope?: ScopeState;
 }) {
-  const { applyScope } = useSoftNavigate();
+  const { applyScope, isPending } = useSoftNavigate();
   const allowScope = role !== "broker";
   const allowDeptPick = role === "executive";
   const sessionDept = departmentId;
+  const seed = initialScope ?? DEFAULT_SCOPE;
+  const seedKey = scopeSelectKey(seed);
 
-  const [scope, setScope] = useState<ScopeState>(() => readScopeCookieClient());
+  // Prefer server scope so soft-nav refresh keeps selects filled (no "Tất cả" flash).
+  const [scope, setScope] = useState<ScopeState>(seed);
   const [tick, setTick] = useState(0);
+  const wasPending = useRef(false);
 
-  // Re-read cookie after server refresh / external ScopeLink patches.
+  // Re-read cookie after mount, refresh, SoftLink, and external patches.
   useEffect(() => {
     setScope(readScopeCookieClient());
   }, [tick]);
+
+  // RSC refresh after SoftLink: apply the new server scope fingerprint.
+  useEffect(() => {
+    setScope(seed);
+  }, [seedKey, seed]);
+
+  // Soft-nav finished: cookie is source of truth if server prop lagged.
+  useEffect(() => {
+    if (wasPending.current && !isPending) {
+      setScope(readScopeCookieClient());
+    }
+    wasPending.current = isPending;
+  }, [isPending]);
 
   useEffect(() => {
     function onFocus() {
       setScope(readScopeCookieClient());
     }
+    function onScope(e: Event) {
+      const detail = (e as CustomEvent<ScopeState>).detail;
+      setScope(detail ?? readScopeCookieClient());
+    }
+    setScope(readScopeCookieClient());
     window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
+    window.addEventListener(SCOPE_CHANGE_EVENT, onScope);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener(SCOPE_CHANGE_EVENT, onScope);
+    };
   }, []);
 
   const pilot = scope.pilot;
@@ -112,11 +156,14 @@ export function FilterBar({
     ? scope.platforms
     : [...ALL_PLATFORMS];
 
-  const cached = peekFilterOptions();
-  const [options, setOptions] = useState<FilterOptionsPayload>(
-    cached ?? { departments: [], teams: [], brokers: [] },
-  );
-  const [loading, setLoading] = useState(allowScope && !cached);
+  // Always empty on first paint so SSR + client hydrate match (peek cache is
+  // client-only and would swap labels vs ids → hydration error).
+  const [options, setOptions] = useState<FilterOptionsPayload>({
+    departments: [],
+    teams: [],
+    brokers: [],
+  });
+  const [loading, setLoading] = useState(allowScope);
 
   useEffect(() => {
     if (!allowScope) {
@@ -124,8 +171,13 @@ export function FilterBar({
       return;
     }
     let cancelled = false;
-    const hadCache = !!peekFilterOptions();
-    if (!hadCache) setLoading(true);
+    const cached = peekFilterOptions();
+    if (cached?.brokers.length) {
+      setOptions(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
 
     async function load(attempt: number) {
       const data = await getFilterOptionsCached();
@@ -483,7 +535,7 @@ export function FilterBar({
                 aria-label="Phòng"
                 value={filterDept}
                 options={departmentOptions}
-                loading={loading}
+                loading={loading && !filterDept}
                 onChange={onDeptChange}
               />
             </label>
@@ -494,7 +546,7 @@ export function FilterBar({
               aria-label="Team"
               value={team}
               options={teamOptions}
-              loading={loading}
+              loading={loading && !team}
               onChange={onTeamChange}
             />
           </label>
@@ -504,7 +556,7 @@ export function FilterBar({
               aria-label="Nhân viên"
               value={broker}
               options={brokerOptions}
-              loading={loading}
+              loading={loading && !broker}
               onChange={onBrokerChange}
             />
           </label>
