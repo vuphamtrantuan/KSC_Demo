@@ -1,0 +1,55 @@
+
+===== Bang_chung.dc.html =====
+title: Bản ghi chứng cứ
+TEXT: Phòng kinh doanh 01 › MG002 › LIKE | Bản ghi chứng cứ | Số liệu minh họa | LIKE · MG002 · 07–09/12/2026 | 4 bản ghi gốc | 3 tính vào KPI | 1 bị loại vì trùng | Mã sự kiện | Thời điểm | Tài khoản | Bài công ty | Nguồn | Trạng thái | Cách tính | E00012 | 07/12 11:15 | TikTok · MG002-2 | CP102 | MOCK_API | ✓ VERIFIED | Tính | E00041 | 08/12 11:15 | Facebook · MG002-1 | CP201 | E00043 | 08/12 11:40 | Không tính | Trùng người + bài + loại + ngày | E00078 | 09/12 12:15 | YouTube · MG002-3 | CP303 | Mỗi dòng mở được link chứng cứ giả lập (example.invalid). Bản ghi bị loại vẫn hiển thị kèm lý do, không bị xóa.
+KEYWORDS: Phòng, chứng cứ, KPI
+
+===== Chat_luong_du_lieu.dc.html =====
+title: Chất lượng dữ liệu
+TEXT: Ban điều hành › Chất lượng dữ liệu | Chất lượng dữ liệu | Số liệu minh họa | Lý do loại hoặc cảnh báo từng dòng · quét nhanh nhật ký 07–09/12 | Mã lý do | Mô tả | Số bản ghi | Kết quả | Xử lý | DUP_EVENT_ID | Mã sự kiện trùng | Giữ 1 bản | Loại bản trùng | DUP_NATURAL_KEY | Trùng người + bài + loại + ngày | DUP_POST_ID | Mã bài đăng trùng | ACCOUNT_NOT_FOUND | Tài khoản không tồn tại | Không tính | Hàng đợi xử lý | COMPANY_POST_NOT_FOUND | Mã bài công ty không tồn tại | OUT_OF_WINDOW | Bài ngoài khung giờ | 265 | Tách riêng | Chỉ hiển thị | SELF_REPORT_PENDING | Tự khai chờ duyệt | 128 | Chưa xác minh | Chuyển Hàng đợi duyệt | NO_ACCESS | Không có quyền quan sát | 34 | Yêu cầu bổ sung | Một bản ghi có thể mang nhiều lý do. Dữ liệu chưa xác minh không bị coi là vi phạm.
+KEYWORDS: Chất lượng, nhật ký, duyệt
+
+===== Hang_doi_duyet.dc.html =====
+title: Hàng đợi duyệt
+TEXT: Ban điều hành › Hàng đợi duyệt | Hàng đợi duyệt | Số liệu minh họa | Chờ kiểm tra (7) | Bài nộp | Người nộp | Chỉ tiêu | ID chuẩn hóa | Cảnh báo | S02 | MG002 | POST | POST_A | ? Sai chủ tài khoản | S03 | MG001 | ? Trùng ID bài, ảnh cắt | S05 | MG003 | POST_C | ? Link hạn chế | S06 | MG004 | POST_D | ? Ngoài giờ 10:30 | S07 | MG005 | POST_E | ? Ảnh khác link | S08 | MG006 | POST_F | ? Bài đã xóa | S14 | MG008 | LIKE | CP401 | ? Ảnh dùng lại | S03 · MG001 · POST_A | Trường | Nguồn độc lập | Chủ tài khoản | MG001-1 | MG001-1 ✓ | Loại bài | Chế biến · CP401 | Chế biến · CP401 ✓ | Ảnh | POST_A_crop.jpg | Gần giống POST_A.png | Lý do (bắt buộc khi từ chối) | Trùng ID bài POST_A với S01, không cộng thêm. | Yêu cầu bổ sung | Từ chối | Duyệt | Mọi quyết định ghi vào Nhật ký và cập nhật KPI ở cả ba cấp. Không có nút tự xác nhận hàng loạt.
+KEYWORDS: duyệt, Duyệt, Nhật ký, KPI
+
+===== Main.dc.html =====
+title: Toàn hệ thống
+TEXT: Ban điều hành › Toàn hệ thống | Toàn hệ thống | Số liệu minh họa | Kỳ | 07/12 – 09/12/2026 (3 ngày) | Phòng | Tất cả 10 phòng | Team | Tất cả | Nhân viên | Nền tảng | Facebook | TikTok | YouTube | Zalo | Chỉ 20 người pilot | Xuất CSV | Xuất Excel | Đối soát 3 cấp | Σ nhân viên = Σ phòng = toàn hệ thống · 200 nhân viên · 600 nhân viên-ngày | LIKE ✓ Khớp | SHARE ✓ Khớp | COMMENT ✓ Khớp | POST ✓ Khớp | LIKE | 90,6% | Tỷ lệ khối lượng · 1.087 / 1.200 | Đạt 470 | Thiếu 85 | Chưa xác minh 45 | Tỷ lệ đạt 84,7% (470 / 555 nhân viên-ngày xác định được) | Chờ duyệt 0 · Không xác minh được 0 | SHARE | 86,8% | Tỷ lệ khối lượng · 521 / 600 | Đạt 441 | Thiếu 87 | Chưa xác minh 72 | Tỷ lệ đạt 83,5% (441 / 528 nhân viên-ngày xác định được) | Chờ duyệt 44 · Không xác minh được 0 | COMMENT | 90,7% | Tỷ lệ khối lượng · 544 / 600 | Đạt 455 | Thiếu 101 | Chưa xác minh 44 | Tỷ lệ đạt 81,8% (455 / 556 nhân viên-ngày xác định được) | Chờ duyệt 0 · Không xác minh được 34 | POST | 84,3% | Tỷ lệ khối lượng · 1.012 / 1.200 | Chế biến 540 (đúng giờ 498) · Tự phát triển 472 (đúng giờ 389) | Đạt 402 | Thiếu 126 | Tỷ lệ đạt 76,1% (402 / 528 nhân viên-ngày xác định được) | Chờ duyệt 84 · Không xác minh được 0 | So sánh 10 phòng · tỷ lệ khối lượng | Bấm tên phòng để xuống màn Phòng kinh doanh | Cần rà soát | 126 | Phòng kinh doanh 01 | Pilot | PKD01 · 20 nhân viên | 94% | 90% | 93% | 88% | Phòng kinh doanh 02 | PKD02 · 20 nhân viên | 92% | 91% | 86% | Phòng kinh doanh 03 | PKD03 · 20 nhân viên | 85% | 12 | Phòng kinh doanh 04 | PKD04 · 20 nhân viên | 89% | 84%
+KEYWORDS: Toàn hệ thống, Phòng, phòng, Nhân viên, nhân viên, toàn hệ thống, kpi, duyệt, Chất lượng, Quy định, quy định
+
+===== Nhan_vien.dc.html =====
+title: MG002 · Môi giới mẫu 002
+TEXT: Phòng kinh doanh 01 › Team 01 › MG002 | MG002 · Môi giới mẫu 002 | Số liệu minh họa | KPI theo ngày và chỉ tiêu | ✓ Đạt | ✕ Thiếu | ? Chưa xác minh | Số: đã xác minh đúng giờ / chỉ tiêu. Bấm ô để mở Bản ghi chứng cứ | Ngày | LIKE | SHARE | COMMENT | POST tổng | POST chế biến 08:00–10:00 | POST tự phát triển 19:00–21:00 | 07/12 | ✕ 1/2 | ✓ 1/1 | ✓ 2/2 | 08/12 | ✕ 0/1 | 09/12 | Cả kỳ | ✕ 3/6 | ✓ 3/3 | ✕ 4/6 | ✕ 2/3 | Còn thiếu cả kỳ: LIKE 3, POST 2. Chờ duyệt 0 · Không thể xác minh 0 · Bài ngoài giờ 0. | Tài khoản công việc (4) | Tài khoản | Nền tảng | Độ phủ LIKE / SHARE / COMMENT / POST | MG002-1 | Facebook | FULL_MOCK · FULL_MOCK · FULL_MOCK · FULL_MOCK | MG002-2 | TikTok | MG002-3 | YouTube | MG002-4 | Zalo | Việc của tôi | Thiếu LIKE ngày 08/12 và 09/12, POST tự phát triển ngày 08/12, POST chế biến ngày 09/12. | Nộp minh chứng
+KEYWORDS: Phòng, KPI, chứng cứ, duyệt, minh chứng
+
+===== Nhap_du_lieu.dc.html =====
+title: Nhập dữ liệu
+TEXT: Ban điều hành › Nhập dữ liệu | Nhập dữ liệu | Số liệu minh họa | Nạp file | Loại dữ liệu | Nhật ký tương tác | Nhật ký đăng bài | Danh mục môi giới và tài khoản | Bài công ty | Kịch bản xác thực (lô riêng) | Kéo thả .xlsx hoặc .csv · Du_lieu_giam_sat_20_200.xlsx | Nhập lại không cộng trùng | Nhập và kiểm tra | Lịch sử nạp | Lô | Dữ liệu | Đọc | Mới | Trùng bỏ qua | B003 | Đăng bài (nhập lại) | 1.128 | B002 | Tương tác (nhập lại) | 2.254 | B001 | Tương tác + đăng bài | 3.382 | Xem Chất lượng dữ liệu ›
+KEYWORDS: Nhập, Nhật ký, nhập, Chất lượng
+
+===== Nhat_ky.dc.html =====
+title: Nhật ký
+TEXT: Ban điều hành › Nhật ký | Nhật ký | Số liệu minh họa | Thay đổi và nguồn dữ liệu | Quy định | Nạp dữ liệu | Duyệt minh chứng | Thời điểm | Người | Hành động | Đối tượng | Cũ → mới | 09/12 09:41 | Ban điều hành | Sửa quy định | R01 LIKE | 2 → 3 / ngày | 09/12 09:44 | Hoàn tác | 3 → 2 / ngày | 09/12 09:52 | R06 POST tự phát triển | 19:00 → 18:00 | 09/12 09:55 | R06 | 18:00 → 19:00
+KEYWORDS: Nhật ký, Quy định, Duyệt, minh chứng, quy định
+
+===== Nop_minh_chung.dc.html =====
+title: Nộp minh chứng
+TEXT: Nhân viên › Nộp minh chứng | Nộp minh chứng | Số liệu minh họa | Biểu mẫu nộp | Nhiệm vụ (bài công ty) | CP401 · Facebook · Cảnh quan | CP402 · TikTok · Cảnh quan | Nền tảng | Facebook | TikTok | YouTube | Zalo | Tài khoản công việc | MG001-1 | MG001-2 | Loại hoạt động | LIKE | SHARE | COMMENT | POST chế biến | POST tự phát triển | Link bài hoặc hành động | Thời điểm thực hiện (không phải lúc nộp) | Kéo thả hoặc dán ảnh chụp màn hình · POST_A_crop.jpg | Nộp để kiểm tra | Kiểm tra sơ bộ | ✓ Định dạng link hợp lệ, nền tảng Facebook | ✓ Chuẩn hóa: bỏ utm_source, ra bài POST_A | ✓ Chủ tài khoản khớp MG001-1 | ? Ảnh gần giống bài đã nộp lúc 09:00 (S01) | Kết quả chỉ để cảnh báo. Quản lý duyệt mới tính vào KPI. | Bài đã nộp của tôi | Mã | Hoạt động | Trạng thái | S01 | ? PENDING | S10 | S12
+KEYWORDS: Nhân viên, minh chứng, duyệt, KPI
+
+===== Phong.dc.html =====
+title: Phòng kinh doanh
+TEXT: Trưởng phòng › Phòng kinh doanh 01 | Phòng kinh doanh 01 | Pilot | Số liệu minh họa | Kỳ | 07/12 – 09/12/2026 (3 ngày) | Phòng | Team | Team 01 và Team 02 | Nhân viên | Tất cả 20 người | Nền tảng | Facebook | TikTok | YouTube | Zalo | Xuất CSV | Xuất Excel | Đối soát | Σ 20 nhân viên = tổng phòng · 60 nhân viên-ngày | LIKE ✓ Khớp | SHARE ✓ Khớp | COMMENT ✓ Khớp | POST ✓ Khớp | LIKE | 94,2% | Tỷ lệ khối lượng · 113 / 120 | Đạt 53 | Thiếu 7 | Chưa xác minh 0 | Tỷ lệ đạt 88,3% (53 / 60 nhân viên-ngày xác định được) | Nhân viên: đạt 17 · thiếu 3 · chưa xác minh 0 | Chờ duyệt 0 · Không xác minh được 0 | SHARE | 90,0% | Tỷ lệ khối lượng · 54 / 60 | Đạt 54 | Thiếu 2 | Chưa xác minh 4 | Tỷ lệ đạt 96,4% (54 / 56 nhân viên-ngày xác định được) | Nhân viên: đạt 17 · thiếu 1 · chưa xác minh 2 | Chờ duyệt 4 · Không xác minh được 0 | COMMENT | 93,3% | Tỷ lệ khối lượng · 56 / 60 | Đạt 56 | Thiếu 1 | Chưa xác minh 3 | Tỷ lệ đạt 98,2% (56 / 57 nhân viên-ngày xác định được) | Nhân viên: đạt 18 · thiếu 1 · chưa xác minh 1 | Chờ duyệt 0 · Không xác minh được 3 | POST | 88,3% | Tỷ lệ khối lượng · 106 / 120 | Chế biến 58 · Tự phát triển 48 · ngoài giờ 3 (tách riêng) | Đạt 52 | Thiếu 5 | Tỷ lệ đạt 91,2% (52 / 57 nhân viên-ngày xác định được) | Nhân viên: đạt 15 · thiếu 3 · chưa xác minh 2 | Chờ duyệt 5 · Không xác minh được 0 | Nhân viên cần rà soát | Cần rà soát (7) | Tất cả (20) | ✓ Đạt | ✕ Thiếu (chắc chắn) | ? Chưa xác minh (chờ duyệt hoặc không quan sát được) | Số: đã xác minh / chỉ tiêu cả kỳ | Lý do chính | MG002 · Môi giới mẫu 002 | Team 01 | ✕ 3/6 | ✓ 3/3 | ✕ 4/6 | Thiếu LIKE 3 và POST 2 so với chỉ tiêu cả kỳ | MG004 · Môi giới mẫu 004 | ✓ 6/6 | ? 0/3 | COMMENT: tài khoản không có quyền đọc, cần bổ sung chứng cứ | MG006 · Môi giới mẫu 006 | ✕ 5/6
+KEYWORDS: phòng, Phòng, Nhân viên, nhân viên, kpi, duyệt, chứng cứ, Duyệt
+
+===== Quy_dinh.dc.html =====
+title: Quy định
+TEXT: Ban điều hành › Quy định | Quy định | Số liệu minh họa | Chỉ tiêu và khung giờ · hiệu lực từ 07/12/2026 | Mã | Chỉ tiêu | Loại bài | Tối thiểu / ngày | Khung giờ | R01 | LIKE | – 24:00 | R02 | SHARE | R03 | COMMENT | R04 | POST | Tất cả | Không giới hạn giờ | R05 | Chế biến | R06 | Tự phát triển | Hoàn tác | Lưu và tính lại | Ảnh hưởng khi lưu | ✓ Chỉ chỉ tiêu bị sửa tính lại | ✓ SHARE, COMMENT, POST giữ nguyên | ✓ Tổng 3 cấp được đối soát lại | ✓ Ghi vào Nhật ký: ai, lúc nào, giá trị cũ và mới | Khung giờ tính theo [bắt đầu, kết thúc): đúng 10:00:00 là ngoài giờ.
+KEYWORDS: Quy định, Nhật ký
+
+===== Vai_tro.dc.html =====
+title: Chọn vai trò
+TEXT: Mô phỏng phân quyền, không đăng nhập thật | Chọn vai trò | Số liệu minh họa | Nhân viên | Xem KPI và nộp minh chứng của chính mình. | Đăng nhập mô phỏng với | MG002 · Môi giới mẫu 002 | MG008 · Môi giới mẫu 008 | Vào màn Nhân viên | Trưởng phòng | Xem phòng mình, duyệt minh chứng của phòng. | PKD01 · Phòng kinh doanh 01 | PKD02 · Phòng kinh doanh 02 | Vào màn Phòng | Ban điều hành | Xem toàn hệ thống, so sánh phòng, quản trị quy định và dữ liệu. | Toàn bộ 10 phòng | Vào màn Toàn hệ thống | Chỉ dùng dữ liệu giả lập và tài khoản công việc được đồng ý. Không thu mật khẩu, không đọc nội dung riêng tư.
+KEYWORDS: nhập, vai trò, Nhân viên, KPI, minh chứng, phòng, duyệt, Phòng, toàn hệ thống, quy định, Toàn hệ thống

@@ -1,0 +1,34 @@
+# Exam / design reference (not for deploy)
+UI_Guide/
+SRS/
+
+# Dependencies & build
+node_modules/
+.pnp
+.pnp.*
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Vercel
+.vercel
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.pem
+.idea/
+.vscode/
+
+# Logs / debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*

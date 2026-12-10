@@ -1,0 +1,37 @@
+{
+  "name": "web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "data:parse": "node scripts/parse-excel.mjs",
+    "data:sql": "node scripts/build-seed-sql.mjs",
+    "data:recompute": "node scripts/recompute.mjs"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "chart.js": "^4.6.3",
+    "date-fns": "^4.4.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-chartjs-2": "^6.0.0",
+    "react-day-picker": "^10.0.2",
+    "react-dom": "19.3.1",
+    "xlsx": "^0.18.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
+  }
+}

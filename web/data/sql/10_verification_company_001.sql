@@ -1,0 +1,2 @@
+insert into public.verification_company_posts(company_post_id,platform,assigned_date,source_url,approval) values ('CP401','Facebook','2026-12-10','https://example.invalid/company/CP401','APPROVED') on conflict (company_post_id) do nothing;
+insert into public.verification_company_posts(company_post_id,platform,assigned_date,source_url,approval) values ('CP402','TikTok','2026-12-10','https://example.invalid/company/CP402','APPROVED') on conflict (company_post_id) do nothing;
