@@ -1,7 +1,10 @@
 /**
  * Demo evidence images live on disk under web/data/images_ref/ — not in the DB.
- * Resolve a displayable /api/images-ref/… URL from filename, mock URL, or stable id.
+ * Live uploads live in Supabase Storage bucket `evidence`.
+ * Resolve a displayable URL from filename, mock URL, or stable id.
  */
+
+import { evidencePublicUrl } from "./evidenceStorageShared";
 
 /** Interaction (LIKE/SHARE/COMMENT) mock screenshots. */
 export const ACT_REF_FILES = [
@@ -50,14 +53,14 @@ export function imagesRefUrl(fileName: string): string {
 }
 
 /**
- * Prefer images_ref for named demo files; keep timestamp uploads under /evidence/.
+ * Prefer images_ref for named demo files; live uploads use Supabase Storage.
  */
 export function mediaUrlForFile(fileName: string | null | undefined): string | null {
   if (!fileName?.trim()) return null;
   const base = fileName.replace(/^\/+/, "").split("/").pop() ?? "";
   if (!base) return null;
   if (isImagesRefFile(base)) return imagesRefUrl(base);
-  return `/evidence/${base}`;
+  return evidencePublicUrl(base) ?? `/evidence/${base}`;
 }
 
 /** Stable non-crypto hash → pool index. */
@@ -79,6 +82,10 @@ export function extractRefFileFromUrl(url: string | null | undefined): string | 
   }
   if (trimmed.startsWith("/evidence/")) {
     const base = trimmed.slice("/evidence/".length).split("/").pop() ?? "";
+    return isImagesRefFile(base) ? base : null;
+  }
+  if (trimmed.includes("/storage/v1/object/public/evidence/")) {
+    const base = decodeURIComponent(trimmed.split("/").pop() ?? "");
     return isImagesRefFile(base) ? base : null;
   }
 
@@ -104,7 +111,11 @@ export function resolveRecordImageSrc(input: {
   if (fromUrlName) return imagesRefUrl(fromUrlName);
 
   const url = input.url?.trim() ?? "";
-  if (url.startsWith("/evidence/") || url.startsWith("/api/images-ref/")) {
+  if (
+    url.startsWith("/evidence/") ||
+    url.startsWith("/api/images-ref/") ||
+    url.includes("/storage/v1/object/public/evidence/")
+  ) {
     return url;
   }
 
@@ -113,10 +124,14 @@ export function resolveRecordImageSrc(input: {
   return imagesRefUrl(pool[hashIndex(input.id || "x", pool.length)]);
 }
 
-/** True when src is a local evidence / images_ref image (for thumbnails). */
+/** True when src is a local evidence / images_ref / storage image (for thumbnails). */
 export function isLocalEvidenceImage(url: string | null | undefined): boolean {
   if (!url) return false;
-  if (url.startsWith("/evidence/") || url.startsWith("/api/images-ref/")) {
+  if (
+    url.startsWith("/evidence/") ||
+    url.startsWith("/api/images-ref/") ||
+    url.includes("/storage/v1/object/public/evidence/")
+  ) {
     return true;
   }
   try {

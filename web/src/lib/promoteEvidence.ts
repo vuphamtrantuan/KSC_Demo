@@ -12,7 +12,7 @@ type Submission = {
   post_type_claim: string | null;
   company_post_id: string | null;
   submitted_url: string | null;
-  /** Filename only — demo files in data/images_ref; uploads in public/evidence. */
+  /** Filename only — demo files in data/images_ref; uploads in Storage `evidence`. */
   image_file?: string | null;
   submitted_at: string;
   /** Checklist day stored on the submission. Activity local_date follows submitted_at. */

@@ -13,6 +13,7 @@ import {
   type VerificationPostRow,
   type WindowRule,
 } from "./evidenceAssess";
+import { downloadEvidenceImage } from "./evidenceStorage";
 
 /** SHA-256 of a stored screenshot. Missing files are skipped. */
 async function hashImageFile(fileName: string): Promise<string | null> {
@@ -31,6 +32,12 @@ async function hashImageFile(fileName: string): Promise<string | null> {
     } catch {
       // Try the next folder.
     }
+  }
+  try {
+    const remote = await downloadEvidenceImage(base);
+    if (remote) return createHash("sha256").update(remote).digest("hex");
+  } catch {
+    // Storage miss — treat as no hash.
   }
   return null;
 }

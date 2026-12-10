@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+### Fixed
+
+- Nộp minh chứng trên Vercel: không ghi `public/evidence` (EROFS `/var/task`); upload ảnh vào Supabase Storage bucket public `evidence`, URL xem qua `storage/v1/object/public/…`; hash ảnh đọc từ Storage khi không có file local.
+
 ### Added
 
 - Chatbot: bộ đếm lượt chat theo giờ lịch VN trong DB (`agent_chat_hour_quota` + RPC `get_agent_chat_quota` / `consume_agent_chat_quota`); tối đa **50**/giờ (dùng chung toàn hệ thống), reset khi sang giờ mới; hiển thị `đã dùng/50` trong khung trợ lý; `POST /api/agent` trả 429 khi hết lượt; `GET /api/agent/quota` đọc số hiện tại.

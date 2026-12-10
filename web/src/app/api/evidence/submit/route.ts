@@ -1,9 +1,12 @@
 import { randomBytes } from "crypto";
-import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { NextResponse } from "next/server";
 import { assessSubmission, submissionFromRecord } from "@/lib/evidenceAssess";
 import { loadEvidenceContext } from "@/lib/evidenceContext";
+import {
+  evidenceContentType,
+  uploadEvidenceImage,
+} from "@/lib/evidenceStorage";
 import { syncSubmissionToActivity } from "@/lib/promoteEvidence";
 import { recomputeScores } from "@/lib/recompute";
 import { createServerClient } from "@/lib/supabase/server";
@@ -109,9 +112,12 @@ export async function POST(request: Request) {
     }
 
     if (imageBuffer && imageFileName) {
-      const dir = path.join(process.cwd(), "public", "evidence");
-      await mkdir(dir, { recursive: true });
-      await writeFile(path.join(dir, imageFileName), imageBuffer);
+      // Vercel /var/task is read-only — store in Supabase Storage, not public/.
+      await uploadEvidenceImage(
+        imageFileName,
+        imageBuffer,
+        evidenceContentType(imageFileName),
+      );
     }
 
     const supabase = createServerClient();
