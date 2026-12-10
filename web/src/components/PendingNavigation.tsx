@@ -11,54 +11,105 @@ import {
   useTransition,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { getFilterOptionsCached } from "@/lib/filterOptionsCache";
+import { resetMonitorUi } from "@/lib/monitorEntry";
+import {
+  absorbQueryIntoScope,
+  patchScopeCookieClient,
+  type ScopePatch,
+} from "@/lib/scopeCookie";
+import type { SessionContext } from "@/lib/types";
+
+type NavigateOptions = {
+  mode?: "push" | "replace";
+  /** Applied after a feature-switch reset (or alone on same-path nav). */
+  scope?: ScopePatch;
+};
 
 type PendingNavContextValue = {
   isPending: boolean;
-  /** Soft-navigate; no-ops when href matches current URL. */
-  navigate: (href: string, mode?: "push" | "replace") => void;
+  /** Soft-navigate to a path; absorbs legacy query into scope cookie. */
+  navigate: (href: string, modeOrOptions?: "push" | "replace" | NavigateOptions) => void;
+  /** Apply scope patch and refresh RSC without changing the URL. */
+  applyScope: (patch: ScopePatch) => void;
 };
 
 const PendingNavContext = createContext<PendingNavContextValue | null>(null);
 
-function normalizeHref(href: string): string {
+function normalizePath(href: string): string {
   try {
     const u = new URL(href, "http://local.invalid");
-    const q = u.searchParams.toString();
-    return q ? `${u.pathname}?${q}` : u.pathname;
+    return u.pathname;
   } catch {
-    return href;
+    return href.split("?")[0] || href;
   }
 }
 
-function currentBrowserHref(): string {
-  if (typeof window === "undefined") return "";
-  return normalizeHref(
-    `${window.location.pathname}${window.location.search}`,
-  );
+function parseNavigateArgs(
+  modeOrOptions?: "push" | "replace" | NavigateOptions,
+): { mode: "push" | "replace"; scope?: ScopePatch } {
+  if (!modeOrOptions) return { mode: "push" };
+  if (modeOrOptions === "push" || modeOrOptions === "replace") {
+    return { mode: modeOrOptions };
+  }
+  return {
+    mode: modeOrOptions.mode ?? "push",
+    scope: modeOrOptions.scope,
+  };
 }
 
 /**
  * Soft navigation for filter/URL updates — exposes isPending for content UX.
+ * Filter state lives in avi_scope; the address bar stays path-only.
+ * Switching pathname resets filters and closes the assistant.
  */
 export function PendingNavigationProvider({
   children,
+  session,
 }: {
   children: ReactNode;
+  /** Demo session used when resetting filters on feature-screen change. */
+  session: SessionContext;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [isPending, startNav] = useTransition();
   const lastHrefRef = useRef<string | null>(null);
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
 
   useEffect(() => {
     void getFilterOptionsCached();
   }, []);
 
   const navigate = useCallback(
-    (href: string, mode: "push" | "replace" = "push") => {
-      const target = normalizeHref(href);
-      if (target === currentBrowserHref()) return;
+    (
+      href: string,
+      modeOrOptions?: "push" | "replace" | NavigateOptions,
+    ) => {
+      const { mode, scope: extraScope } = parseNavigateArgs(modeOrOptions);
+      const { path, patch } = absorbQueryIntoScope(href);
+      const target = normalizePath(path);
+      const switching = target !== pathname;
+
+      if (switching) {
+        // New feature screen: clear KPI/queue filters + close chat.
+        resetMonitorUi(sessionRef.current);
+      }
+
+      const merged: ScopePatch = { ...(patch ?? {}), ...(extraScope ?? {}) };
+      if (Object.keys(merged).length > 0) {
+        patchScopeCookieClient(merged);
+      }
+
+      if (!switching) {
+        lastHrefRef.current = target;
+        startNav(() => {
+          router.refresh();
+        });
+        return;
+      }
       if (lastHrefRef.current === target && isPending) return;
       lastHrefRef.current = target;
       startNav(() => {
@@ -66,22 +117,45 @@ export function PendingNavigationProvider({
         else router.push(target);
       });
     },
-    [router, isPending],
+    [router, pathname, isPending],
   );
 
-  // Keep navigate identity stable across isPending flips for effect deps
+  const applyScope = useCallback(
+    (patch: ScopePatch) => {
+      patchScopeCookieClient(patch);
+      lastHrefRef.current = pathname;
+      startNav(() => {
+        router.refresh();
+      });
+    },
+    [router, pathname],
+  );
+
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
+  const applyScopeRef = useRef(applyScope);
+  applyScopeRef.current = applyScope;
+
   const stableNavigate = useCallback(
-    (href: string, mode?: "push" | "replace") => {
-      navigateRef.current(href, mode);
+    (
+      href: string,
+      modeOrOptions?: "push" | "replace" | NavigateOptions,
+    ) => {
+      navigateRef.current(href, modeOrOptions);
     },
     [],
   );
+  const stableApplyScope = useCallback((patch: ScopePatch) => {
+    applyScopeRef.current(patch);
+  }, []);
 
   const value = useMemo(
-    () => ({ isPending, navigate: stableNavigate }),
-    [isPending, stableNavigate],
+    () => ({
+      isPending,
+      navigate: stableNavigate,
+      applyScope: stableApplyScope,
+    }),
+    [isPending, stableNavigate, stableApplyScope],
   );
 
   return (
@@ -102,24 +176,49 @@ export function usePendingNavigation(): PendingNavContextValue {
 /** Safe hook when provider may be absent (falls back to plain router). */
 export function useSoftNavigate() {
   const router = useRouter();
+  const pathname = usePathname();
   const ctx = useContext(PendingNavContext);
   const navigateFn = ctx?.navigate;
+  const applyScopeFn = ctx?.applyScope;
 
   const navigate = useCallback(
-    (href: string, mode: "push" | "replace" = "push") => {
+    (
+      href: string,
+      modeOrOptions?: "push" | "replace" | NavigateOptions,
+    ) => {
       if (navigateFn) {
-        navigateFn(href, mode);
+        navigateFn(href, modeOrOptions);
         return;
       }
-      const target = normalizeHref(href);
-      if (target === currentBrowserHref()) return;
+      const { mode, scope: extraScope } = parseNavigateArgs(modeOrOptions);
+      const { path, patch } = absorbQueryIntoScope(href);
+      const target = normalizePath(path);
+      const merged: ScopePatch = { ...(patch ?? {}), ...(extraScope ?? {}) };
+      if (Object.keys(merged).length > 0) {
+        patchScopeCookieClient(merged);
+      }
       startTransition(() => {
-        if (mode === "replace") router.replace(target);
+        if (target === pathname) router.refresh();
+        else if (mode === "replace") router.replace(target);
         else router.push(target);
       });
     },
-    [navigateFn, router],
+    [navigateFn, router, pathname],
   );
 
-  return { isPending: ctx?.isPending ?? false, navigate };
+  const applyScope = useCallback(
+    (patch: ScopePatch) => {
+      if (applyScopeFn) {
+        applyScopeFn(patch);
+        return;
+      }
+      patchScopeCookieClient(patch);
+      startTransition(() => {
+        router.refresh();
+      });
+    },
+    [applyScopeFn, router],
+  );
+
+  return { isPending: ctx?.isPending ?? false, navigate, applyScope };
 }

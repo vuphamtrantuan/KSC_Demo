@@ -35,7 +35,6 @@ export function KpiFrame({
   tableHint: _tableHint,
   rows,
   totalRow,
-  searchParams: _searchParams,
   side,
   evidence,
   note,
@@ -48,8 +47,8 @@ export function KpiFrame({
   tableHint: string;
   rows: TableRow[];
   totalRow?: TableRow;
-  /** Kept for call-site API compatibility (strip reads URL client-side). */
-  searchParams: URLSearchParams;
+  /** @deprecated ignored — scope is cookie-only */
+  searchParams?: URLSearchParams;
   side?: React.ReactNode;
   /** Full-width evidence mix row, above the platform/review pair. */
   evidence?: React.ReactNode;

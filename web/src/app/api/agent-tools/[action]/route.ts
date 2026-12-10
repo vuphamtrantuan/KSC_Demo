@@ -1,18 +1,15 @@
 import { NextResponse } from "next/server";
+import { loadAgentContext } from "@/lib/agentContext";
 import { AGENT_TOOL_NAMES, runAgentTool } from "@/lib/agentServices";
 
 export const dynamic = "force-dynamic";
 
 const NAMES = new Set<string>(AGENT_TOOL_NAMES);
 
-function clip(value: string, max: number): string {
-  return value.replace(/\s+/g, " ").trim().slice(0, max);
-}
-
 /**
  * Read-only assistant tools.
  * POST or GET /api/agent-tools/:action
- * `query` is the page search string: role, brokerId, departmentId, pilot, dateFrom, dateTo, filterDept, team, broker.
+ * Session + filters come from cookies (never from a client `query` string).
  *
  * search_employees — name?, brokerId?, department?, team?
  * employee_kpi — brokerId, dateFrom?, dateTo? (dates only narrow inside the session)
@@ -23,7 +20,9 @@ function clip(value: string, max: number): string {
  * rules — no extra inputs
  * today_tasks — brokerId? Vietnam calendar day, not the screen filter
  */
-async function readCall(request: Request): Promise<{ query: string; args: Record<string, unknown> }> {
+async function readCall(
+  request: Request,
+): Promise<{ query: string; args: Record<string, unknown> }> {
   const url = new URL(request.url);
   let body: Record<string, unknown> = {};
   if (request.method === "POST") {
@@ -32,7 +31,7 @@ async function readCall(request: Request): Promise<{ query: string; args: Record
       body = parsed as Record<string, unknown>;
     }
   }
-  const query = clip(String(body.query ?? url.searchParams.get("query") ?? ""), 2000);
+  const context = await loadAgentContext();
   const args: Record<string, unknown> = {};
   for (const [key, value] of url.searchParams.entries()) {
     if (key !== "query") args[key] = value;
@@ -40,7 +39,7 @@ async function readCall(request: Request): Promise<{ query: string; args: Record
   for (const [key, value] of Object.entries(body)) {
     if (key !== "query") args[key] = value;
   }
-  return { query, args };
+  return { query: context.pageQuery, args };
 }
 
 async function handle(request: Request, action: string) {

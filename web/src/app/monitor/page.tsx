@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { EmployeeKpiPanel } from "@/components/EmployeeKpiPanel";
@@ -13,7 +12,6 @@ import {
 import { ALL_PLATFORMS, withFilters } from "@/lib/filters";
 import { requireScreen } from "@/lib/guard";
 import { mediaUrlForFile, resolveRecordImageSrc } from "@/lib/imagesRef";
-import { toSearchParams } from "@/lib/params";
 import { listBrokers, listRules } from "@/lib/queries";
 import { getScopedScores } from "@/lib/scopedScores";
 import { createServerClient } from "@/lib/supabase/server";
@@ -134,17 +132,12 @@ function buildPlatformStats(
 type Mode = "company" | "department" | "employee";
 
 /**
- * Unified KPI monitor — UI mode follows filterDept / broker on the URL.
+ * Unified KPI monitor — UI mode follows filterDept / broker in avi_scope cookie.
  */
-export default async function MonitorPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const sp = toSearchParams(await searchParams);
-  const filters = requireScreen(sp, "monitor");
+export default async function MonitorPage() {
+  const filters = await requireScreen("monitor");
 
-  // Mode from URL filters. Role still scopes data (manager→dept, broker→self)
+  // Mode from scope cookie. Role still scopes data (manager→dept, broker→self)
   // without redirecting — so "Xóa lọc" / clear chips can stick.
   const mode: Mode =
     filters.role === "broker" || filters.filterBroker
@@ -182,7 +175,8 @@ export default async function MonitorPage({
           crumb={`${crumbRole} › Giám sát KPI`}
           active="monitor"
           role={filters.role}
-          searchParams={sp}
+          brokerId={filters.brokerId}
+          departmentId={filters.departmentId}
           showFilters={false}
         >
           <p>Không tìm thấy môi giới trong phạm vi quyền.</p>
@@ -317,7 +311,8 @@ export default async function MonitorPage({
         crumb={`${crumbRole} › ${broker.department_name} › ${broker.broker_id}`}
         active="monitor"
         role={filters.role}
-        searchParams={sp}
+        brokerId={filters.brokerId}
+          departmentId={filters.departmentId}
         exportLevel="employee"
         showPlatformFilter={false}
       >
@@ -442,7 +437,7 @@ export default async function MonitorPage({
         workReviewCount: workGap,
         peopleReviewCount: peopleGap,
         reviewCount: peopleGap > 0 ? 1 : 0,
-        href: withFilters("/monitor", sp, {
+        href: withFilters("/monitor", undefined, {
           broker: b.broker_id,
           filterDept: b.department_id,
         }),
@@ -460,7 +455,8 @@ export default async function MonitorPage({
         crumb={`${crumbRole} › ${title}`}
         active="monitor"
         role={filters.role}
-        searchParams={sp}
+        brokerId={filters.brokerId}
+          departmentId={filters.departmentId}
         exportLevel="department"
         showPlatformFilter={false}
       >
@@ -485,7 +481,6 @@ export default async function MonitorPage({
             reviewCount: rows.filter((r) => (r.peopleReviewCount ?? 0) > 0)
               .length,
           }}
-          searchParams={sp}
           side={
             <div className="card">
               <h2>Cần rà soát</h2>
@@ -564,7 +559,9 @@ export default async function MonitorPage({
       workReviewCount: workGap,
       peopleReviewCount: peopleGap,
       reviewCount: d.reviewList.length,
-      href: withFilters("/monitor", sp, { filterDept: d.department_id }),
+      href: withFilters("/monitor", undefined, {
+        filterDept: d.department_id,
+      }),
     };
   });
 
@@ -586,7 +583,8 @@ export default async function MonitorPage({
       crumb={`${crumbRole} › Toàn hệ thống`}
       active="monitor"
       role={filters.role}
-      searchParams={sp}
+      brokerId={filters.brokerId}
+          departmentId={filters.departmentId}
       exportLevel="company"
       showPlatformFilter={false}
     >
@@ -610,12 +608,11 @@ export default async function MonitorPage({
           ),
           reviewCount: departments.reduce((a, d) => a + d.reviewList.length, 0),
         }}
-        searchParams={sp}
         evidence={
           <EvidenceMixRow
             pending={pending ?? 0}
             unavailable={unavailable ?? 0}
-            href={withFilters("/queue", sp)}
+            href="/queue"
           />
         }
         side={
@@ -641,19 +638,18 @@ export default async function MonitorPage({
                   </li>
                 ))}
               </ul>
-              <Link
+              <SoftLink
                 className="lk"
-                href={withFilters("/catalog", sp, { tab: "rules" })}
+                href={withFilters("/catalog", undefined, { tab: "rules" })}
               >
                 Xem danh mục quy định ›
-              </Link>
-              <Link
+              </SoftLink>
+              <SoftLink
                 className="lk"
-                href={withFilters("/catalog", sp, { tab: "brokers" })}
-                style={{ display: "block" }}
+                href={withFilters("/catalog", undefined, { tab: "brokers" })}
               >
                 Danh mục môi giới / TK / bài CTY ›
-              </Link>
+              </SoftLink>
             </div>
         }
       />

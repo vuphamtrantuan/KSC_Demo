@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { SoftLink } from "./SoftLink";
 
 export type TopNavGroup = {
   label: string;
@@ -88,19 +88,19 @@ export function TopNav({ groups }: { groups: TopNavGroup[] }) {
             {isOpen ? (
               <div className="topnav-menu" role="menu">
                 {group.items.map((item) => (
-                  <Link
+                  <SoftLink
                     key={item.id}
                     href={item.href}
                     role="menuitem"
                     className={`topnav-link ${item.active ? "active" : ""}`}
                     aria-current={item.active ? "page" : undefined}
-                    onClick={() => {
+                    onNavigate={() => {
                       setOpen(null);
                       setPinned(false);
                     }}
                   >
                     {item.label}
-                  </Link>
+                  </SoftLink>
                 ))}
               </div>
             ) : null}

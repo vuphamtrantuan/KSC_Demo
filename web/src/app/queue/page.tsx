@@ -5,13 +5,13 @@ import { QueueFilters } from "@/components/QueueFilters";
 import { assessSubmission, submissionFromRecord } from "@/lib/evidenceAssess";
 import { loadEvidenceContext } from "@/lib/evidenceContext";
 import { requireScreen } from "@/lib/guard";
-import { toSearchParams } from "@/lib/params";
 import {
   matchesQueueFilters,
   parseQueueFilters,
   type QueueFilterRow,
 } from "@/lib/queueFilters";
 import { listBrokers } from "@/lib/queries";
+import { getScopeCookie } from "@/lib/scopeCookie.server";
 import { createServerClient } from "@/lib/supabase/server";
 
 /**
@@ -19,13 +19,9 @@ import { createServerClient } from "@/lib/supabase/server";
  * Assessment still sees every submission (duplicate checks). Filters apply to the rendered list.
  * Sheet posts/interactions stay on Bản ghi with their evidence_status.
  */
-export default async function QueuePage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const sp = toSearchParams(await searchParams);
-  const filters = requireScreen(sp, "queue");
+export default async function QueuePage() {
+  const filters = await requireScreen("queue");
+  const scope = await getScopeCookie();
   const scopeBroker =
     filters.role === "broker" ? filters.brokerId : filters.filterBroker;
   const brokers = await listBrokers({
@@ -51,7 +47,7 @@ export default async function QueuePage({
       .filter((row) => ids.has(row.broker_id))
       .map((row) => [row.submission_id, assessSubmission(row, context)]),
   );
-  const queueFilters = parseQueueFilters(sp);
+  const queueFilters = parseQueueFilters(scope);
   const scoped = (data ?? []).filter((row) => {
     const id = String((row as { broker_id?: unknown }).broker_id ?? "");
     if (!ids.has(id)) return false;
@@ -91,11 +87,15 @@ export default async function QueuePage({
       crumb={crumb}
       active="queue"
       role={filters.role}
-      searchParams={sp}
+      brokerId={filters.brokerId}
+      departmentId={filters.departmentId}
       showFilters={false}
     >
       <Suspense fallback={<div className="filters is-loading" />}>
-        <QueueFilters role={filters.role} />
+        <QueueFilters
+          role={filters.role}
+          departmentId={filters.departmentId}
+        />
       </Suspense>
       <EvidenceReview
         key={listKey}

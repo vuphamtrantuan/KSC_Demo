@@ -1,4 +1,6 @@
-import { parseAppFilters } from "./filters";
+import { getDemoSession } from "./demoSession";
+import { buildAppFilters, filtersToAgentQuery } from "./filters";
+import { getScopeCookie } from "./scopeCookie.server";
 import { toLocalDate } from "./timeWindow";
 
 /**
@@ -36,21 +38,50 @@ const LINK_PATHS = [
   "/import",
 ] as const;
 
-function withPageQuery(path: string, pageQuery: string): string {
-  return pageQuery ? `${path}?${pageQuery}` : path;
-}
-
 /**
- * Role, period, filters, and in-app links. No KPI rows.
+ * Role, period, filters, and in-app links from signed session + avi_scope.
+ * Never trusts a client-supplied page query for identity.
  */
-export function loadAgentContext(pageQuery: string): AgentSessionCard {
-  const filters = parseAppFilters(new URLSearchParams(pageQuery));
+export async function loadAgentContext(
+  _ignoredPageQuery?: string,
+): Promise<AgentSessionCard> {
+  const session = await getDemoSession();
+  const scope = await getScopeCookie();
+  if (!session) {
+    return {
+      session: {
+        role: "executive",
+        brokerId: "",
+        departmentId: "",
+        pilotOnly: true,
+        today: toLocalDate(new Date().toISOString()),
+        dateFrom: scope.dateFrom,
+        dateTo: scope.dateTo,
+        filterDept: null,
+        filterBroker: null,
+        team: null,
+        dataScope: "filter",
+      },
+      pageQuery: "",
+      links: Object.fromEntries(
+        LINK_PATHS.map((path) => [path.slice(1), path]),
+      ),
+      note: "Chưa có phiên demo — đăng nhập trước khi hỏi KPI.",
+    };
+  }
+
+  const filters = buildAppFilters(session, scope);
+  const pageQuery = filtersToAgentQuery(filters);
   const links: Record<string, string> = {};
   for (const path of LINK_PATHS) {
-    links[path.slice(1)] = withPageQuery(path, pageQuery);
+    links[path.slice(1)] = path;
   }
   const dataScope =
-    filters.role === "broker" ? "employee" : filters.role === "manager" ? "department" : "filter";
+    filters.role === "broker"
+      ? "employee"
+      : filters.role === "manager"
+        ? "department"
+        : "filter";
 
   return {
     session: {

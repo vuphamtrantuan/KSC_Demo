@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { DailyTaskList } from "./DailyTaskList";
 import { SoftLink } from "./SoftLink";
 import { MetricIcon } from "./MetricIcon";
 import { buildDailyTasks, type TaskEvidenceItem } from "@/lib/dailyTasks";
 import { withFilters } from "@/lib/filters";
+import { readScopeCookieClient } from "@/lib/scopeCookie";
 import { findRule } from "@/lib/scoring";
 import type { Broker, DemoRole, Rule, ScoreDaily } from "@/lib/types";
 import { resolveTaskDate } from "@/lib/timeWindow";
@@ -271,18 +271,15 @@ export function EmployeeKpiPanel({
   taskEvidence?: TaskEvidenceItem[];
   companyPosts?: CompanyPostOption[];
 }) {
-  // URLSearchParams from RSC is not a real .get() instance on the client.
-  const searchParams = useSearchParams();
   const scoreDates = useMemo(
     () => Array.from(new Set(scores.map((s) => s.local_date))).sort(),
     [scores],
   );
-  const dateFrom =
-    searchParams.get("dateFrom") || scoreDates[0] || "2026-12-07";
+  // Period comes from avi_scope (server already scoped scores); fall back to score span.
+  const scope = readScopeCookieClient();
+  const dateFrom = scope.dateFrom || scoreDates[0] || "2026-12-07";
   const dateTo =
-    searchParams.get("dateTo") ||
-    scoreDates[scoreDates.length - 1] ||
-    "2026-12-09";
+    scope.dateTo || scoreDates[scoreDates.length - 1] || "2026-12-09";
   const day =
     taskDate ||
     resolveTaskDate(dateFrom, dateTo) ||
@@ -311,7 +308,7 @@ export function EmployeeKpiPanel({
 
   const tasks = day ? buildDailyTasks(rules, scores, day) : [];
 
-  const recordsHref = withFilters("/records", searchParams, {
+  const recordsHref = withFilters("/records", undefined, {
     broker: broker.broker_id,
     dateFrom: activeDate,
     dateTo: activeDate,
@@ -538,7 +535,7 @@ export function EmployeeKpiPanel({
         <h2>Liên kết nhanh</h2>
         <Link
           className="lk"
-          href={withFilters("/records", searchParams, {
+          href={withFilters("/records", undefined, {
             broker: broker.broker_id,
           })}
         >

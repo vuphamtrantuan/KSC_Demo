@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   navGroupsForRole,
   type NavGroup,
   type ScreenId,
 } from "@/lib/access";
-import { withFilters } from "@/lib/filters";
 import type { DemoRole } from "@/lib/types";
 
 const LS_SIDEBAR = "avi.sidebar.collapsed";
@@ -23,13 +22,12 @@ function groupKey(label: string) {
 export function SidebarNav({
   role,
   active,
-  query,
 }: {
   role: DemoRole;
   active: ScreenId;
-  query: string;
+  /** @deprecated ignored — nav is path-only */
+  query?: string;
 }) {
-  const searchParams = useMemo(() => new URLSearchParams(query), [query]);
   const groups = navGroupsForRole(role);
 
   const [railCollapsed, setRailCollapsed] = useState(false);
@@ -111,7 +109,6 @@ export function SidebarNav({
             key={group.label}
             group={group}
             active={active}
-            searchParams={searchParams}
             expanded={ready ? !!open[groupKey(group.label)] : true}
             collapsedRail={railCollapsed}
             onToggle={() => toggleGroup(groupKey(group.label))}
@@ -125,14 +122,12 @@ export function SidebarNav({
 function TreeBranch({
   group,
   active,
-  searchParams,
   expanded,
   collapsedRail,
   onToggle,
 }: {
   group: NavGroup;
   active: ScreenId;
-  searchParams: URLSearchParams;
   expanded: boolean;
   collapsedRail: boolean;
   onToggle: () => void;
@@ -164,7 +159,7 @@ function TreeBranch({
           {group.items.map((item) => (
             <li key={item.id}>
               <Link
-                href={withFilters(item.href, searchParams)}
+                href={item.href}
                 className={`sidebar-link tree-leaf ${item.id === active ? "active" : ""}`}
                 title={item.label}
               >

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { type ScreenId } from "@/lib/access";
-import type { DemoRole } from "@/lib/types";
+import type { DemoRole, SessionContext } from "@/lib/types";
 import { AgentChat } from "./AgentChat";
 import { ExportMenu } from "./ExportMenu";
 import { FilterBar } from "./FilterBar";
@@ -51,7 +51,8 @@ function FilterBarFallback({
 
 /**
  * App chrome — TopBar, floating assistant, optional FilterBar.
- * Filter navigations soft-load content via skeleton (PendingNavigation).
+ * Filter state is cookie-only; soft-load content via skeleton.
+ * Provider wraps TopBar so feature-nav SoftLinks reset filters + close chat.
  */
 export function AppShell({
   children,
@@ -59,7 +60,8 @@ export function AppShell({
   crumb,
   active,
   role,
-  searchParams,
+  brokerId,
+  departmentId,
   showFilters = true,
   showPlatformFilter = true,
   exportLevel,
@@ -69,33 +71,44 @@ export function AppShell({
   crumb: string;
   active: ScreenId;
   role: DemoRole;
-  searchParams: URLSearchParams;
+  brokerId?: string;
+  departmentId?: string;
+  /** @deprecated ignored — filters come from cookies */
+  searchParams?: URLSearchParams;
   showFilters?: boolean;
   showPlatformFilter?: boolean;
   exportLevel?: "company" | "department" | "employee";
 }) {
   const allowScopeFilters = role !== "broker";
   const allowDeptPick = role === "executive";
+  const session: SessionContext = { role };
+  if (brokerId) session.brokerId = brokerId;
+  if (departmentId) session.departmentId = departmentId;
 
   return (
     <div className="app-shell">
-      <TopBar role={role} active={active} searchParams={searchParams} />
+      <PendingNavigationProvider session={session}>
+        <TopBar
+          role={role}
+          active={active}
+          brokerId={brokerId}
+          departmentId={departmentId}
+        />
 
-      <div className="shell-body">
-        <AgentChat query={searchParams.toString()} />
-        <div className="main">
-          <div className="wrap">
-            <div className="crumb">{crumb}</div>
-            <div className="tr">
-              <h1>{title}</h1>
-              {exportLevel ? (
-                <Suspense fallback={null}>
-                  <ExportMenu level={exportLevel} />
-                </Suspense>
-              ) : null}
-            </div>
+        <div className="shell-body">
+          <AgentChat />
+          <div className="main">
+            <div className="wrap">
+              <div className="crumb">{crumb}</div>
+              <div className="tr">
+                <h1>{title}</h1>
+                {exportLevel ? (
+                  <Suspense fallback={null}>
+                    <ExportMenu level={exportLevel} />
+                  </Suspense>
+                ) : null}
+              </div>
 
-            <PendingNavigationProvider>
               {showFilters ? (
                 <Suspense
                   fallback={
@@ -107,16 +120,17 @@ export function AppShell({
                 >
                   <FilterBar
                     role={role}
+                    departmentId={departmentId}
                     showPlatformFilter={showPlatformFilter}
                   />
                 </Suspense>
               ) : null}
 
               <PendingContent>{children}</PendingContent>
-            </PendingNavigationProvider>
+            </div>
           </div>
         </div>
-      </div>
+      </PendingNavigationProvider>
     </div>
   );
 }

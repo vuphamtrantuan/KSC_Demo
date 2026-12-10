@@ -1,36 +1,22 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
 
 /**
  * Title-bar export dropdown — CSV / Excel.
+ * Scope is read server-side from cookies; only level/format go on the API URL.
  */
 export function ExportMenu({
   level,
 }: {
   level: "company" | "department" | "employee";
 }) {
-  const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
 
-  const pilot = (searchParams.get("pilot") ?? "1") === "1" ? "1" : "0";
-  const dateFrom = searchParams.get("dateFrom") ?? "2026-12-07";
-  const dateTo = searchParams.get("dateTo") ?? "2026-12-09";
-  const broker = searchParams.get("broker") ?? "";
-
-  const qs = new URLSearchParams({
-    level,
-    pilot,
-    dateFrom,
-    dateTo,
-  });
-  if (broker) qs.set("broker", broker);
-
-  const csvHref = `/api/export?${qs.toString()}&format=csv`;
-  const xlsxHref = `/api/export?${qs.toString()}&format=xlsx`;
+  const csvHref = `/api/export?level=${level}&format=csv`;
+  const xlsxHref = `/api/export?level=${level}&format=xlsx`;
 
   useEffect(() => {
     if (!open) return;

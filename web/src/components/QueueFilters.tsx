@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
 import {
   getFilterOptionsCached,
   invalidateFilterOptionsCache,
@@ -14,6 +13,12 @@ import {
   type QueueStatusFilter,
   type QueueWarnFilter,
 } from "@/lib/queueFilters";
+import {
+  applyScopePatch,
+  readScopeCookieClient,
+  type ScopePatch,
+  type ScopeState,
+} from "@/lib/scopeCookie";
 import { toLocalDate } from "@/lib/timeWindow";
 import type { DemoRole } from "@/lib/types";
 import { DateRangePicker } from "./DateRangePicker";
@@ -43,32 +48,39 @@ const WARN_OPTIONS: { id: QueueWarnFilter; label: string }[] = [
 ];
 
 /**
- * Review-queue filters. Writes URL params and leaves session params in place.
- * Department / employee follow the same scope rules as FilterBar.
+ * Review-queue filters. Writes avi_scope; address bar stays path-only.
  */
-export function QueueFilters({ role }: { role: DemoRole }) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const { navigate } = useSoftNavigate();
-  const queryKey = searchParams.toString();
-  const filters = parseQueueFilters(new URLSearchParams(queryKey));
+export function QueueFilters({
+  role,
+  departmentId = "",
+}: {
+  role: DemoRole;
+  departmentId?: string;
+}) {
+  const { applyScope } = useSoftNavigate();
+  const [scope, setScope] = useState<ScopeState>(() => readScopeCookieClient());
 
+  useEffect(() => {
+    setScope(readScopeCookieClient());
+  }, []);
+
+  const filters = parseQueueFilters(scope);
   const allowScope = role !== "broker";
   const allowDeptPick = role === "executive" || role === "reviewer";
-  const sessionDept = searchParams.get("departmentId") ?? "";
-  const pilot = (searchParams.get("pilot") ?? "1") === "1";
+  const sessionDept = departmentId;
+  const pilot = scope.pilot;
   const filterDept = !allowScope
     ? ""
     : role === "manager"
       ? sessionDept
-      : (searchParams.get("filterDept") ?? "");
-  const team = allowScope ? (searchParams.get("team") ?? "") : "";
-  const broker = allowScope ? (searchParams.get("broker") ?? "") : "";
-  const urlFind = searchParams.get("qFind") ?? "";
+      : scope.filterDept;
+  const team = allowScope ? scope.team : "";
+  const broker = allowScope ? scope.broker : "";
+  const cookieFind = scope.qFind;
 
-  const findRef = useRef(urlFind);
+  const findRef = useRef(cookieFind);
   const findInputRef = useRef<HTMLInputElement>(null);
-  const [findDraft, setFindDraft] = useState(urlFind);
+  const [findDraft, setFindDraft] = useState(cookieFind);
   findRef.current = findDraft;
 
   const cached = peekFilterOptions();
@@ -79,8 +91,8 @@ export function QueueFilters({ role }: { role: DemoRole }) {
 
   useEffect(() => {
     if (document.activeElement === findInputRef.current) return;
-    setFindDraft(urlFind);
-  }, [urlFind]);
+    setFindDraft(cookieFind);
+  }, [cookieFind]);
 
   useEffect(() => {
     if (!allowScope) {
@@ -137,36 +149,40 @@ export function QueueFilters({ role }: { role: DemoRole }) {
   }, [scopedBrokers, filterDept, team]);
 
   useEffect(() => {
-    const sp = new URLSearchParams(queryKey);
+    const current = readScopeCookieClient();
+    const patch: ScopePatch = {};
     let dirty = false;
 
     if (role === "broker") {
-      for (const key of ["filterDept", "team", "broker"] as const) {
-        if (sp.has(key)) {
-          sp.delete(key);
-          dirty = true;
-        }
+      if (current.filterDept || current.team || current.broker) {
+        patch.filterDept = null;
+        patch.team = null;
+        patch.broker = null;
+        dirty = true;
       }
     } else if (role === "manager" && sessionDept) {
-      if (sp.get("filterDept") !== sessionDept) {
-        sp.set("filterDept", sessionDept);
+      if (current.filterDept !== sessionDept) {
+        patch.filterDept = sessionDept;
         dirty = true;
       }
     }
 
     if (allowScope && scopedBrokers.length > 0) {
-      const dept = sp.get("filterDept") ?? "";
-      const tm = sp.get("team") ?? "";
-      const br = sp.get("broker") ?? "";
+      const dept =
+        role === "manager" && sessionDept
+          ? sessionDept
+          : current.filterDept;
+      const tm = current.team;
+      const br = current.broker;
 
       if (
         allowDeptPick &&
         dept &&
         !scopedBrokers.some((b) => b.departmentId === dept)
       ) {
-        sp.delete("filterDept");
-        sp.delete("team");
-        sp.delete("broker");
+        patch.filterDept = null;
+        patch.team = null;
+        patch.broker = null;
         dirty = true;
       } else if (
         tm &&
@@ -174,8 +190,8 @@ export function QueueFilters({ role }: { role: DemoRole }) {
           (b) => b.team === tm && (!dept || b.departmentId === dept),
         )
       ) {
-        sp.delete("team");
-        sp.delete("broker");
+        patch.team = null;
+        patch.broker = null;
         dirty = true;
       } else if (
         br &&
@@ -186,59 +202,47 @@ export function QueueFilters({ role }: { role: DemoRole }) {
             (!tm || b.team === tm),
         )
       ) {
-        sp.delete("broker");
+        patch.broker = null;
         dirty = true;
       }
 
       if (role === "manager" && sessionDept) {
-        sp.set("filterDept", sessionDept);
+        patch.filterDept = sessionDept;
       }
     }
 
     if (!dirty) return;
-    navigate(`${pathname}?${sp.toString()}`, "replace");
-  }, [
-    role,
-    sessionDept,
-    allowScope,
-    allowDeptPick,
-    scopedBrokers,
-    queryKey,
-    pathname,
-    navigate,
-  ]);
+    setScope(applyScopePatch(current, patch));
+    applyScope(patch);
+  }, [role, sessionDept, allowScope, allowDeptPick, scopedBrokers, applyScope]);
 
-  function patch(next: Record<string, string | null>) {
-    const sp = new URLSearchParams(queryKey);
-    const rawFind = "qFind" in next ? next.qFind : findRef.current;
-    const merged: Record<string, string | null> = {
+  function patch(next: ScopePatch) {
+    const merged: ScopePatch = {
       ...next,
-      qFind: (rawFind ?? "").trim() || null,
+      qFind:
+        "qFind" in next
+          ? next.qFind
+          : findRef.current.trim() || null,
     };
-    for (const [key, value] of Object.entries(merged)) {
-      if (value === null || value === "") sp.delete(key);
-      else sp.set(key, value);
-    }
-    if (role === "manager" && sessionDept) sp.set("filterDept", sessionDept);
+    if (role === "manager" && sessionDept) merged.filterDept = sessionDept;
     if (role === "broker") {
-      sp.delete("filterDept");
-      sp.delete("team");
-      sp.delete("broker");
+      merged.filterDept = null;
+      merged.team = null;
+      merged.broker = null;
     }
-    navigate(`${pathname}?${sp.toString()}`);
+    setScope(applyScopePatch(readScopeCookieClient(), merged));
+    applyScope(merged);
   }
 
   useEffect(() => {
     const trimmed = findDraft.trim();
-    const current = new URLSearchParams(queryKey).get("qFind") ?? "";
-    if (trimmed === current) return;
+    if (trimmed === cookieFind) return;
     const timer = window.setTimeout(() => {
       patch({ qFind: trimmed || null });
     }, 280);
     return () => window.clearTimeout(timer);
-    // patch closes over the latest query string; re-created each render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [findDraft, queryKey]);
+  }, [findDraft, cookieFind]);
 
   function setStatus(status: QueueStatusFilter) {
     patch({ qStatus: status === "PENDING" ? null : status });
@@ -262,7 +266,7 @@ export function QueueFilters({ role }: { role: DemoRole }) {
       patch({ filterDept: null, team: null, broker: null });
       return;
     }
-    const next: Record<string, string | null> = { filterDept: value };
+    const next: ScopePatch = { filterDept: value };
     const teamOk =
       !team ||
       scopedBrokers.some((b) => b.departmentId === value && b.team === team);
@@ -284,7 +288,7 @@ export function QueueFilters({ role }: { role: DemoRole }) {
       patch({ team: null, broker: null });
       return;
     }
-    const next: Record<string, string | null> = { team: value };
+    const next: ScopePatch = { team: value };
     if (role === "manager" && sessionDept) {
       next.filterDept = sessionDept;
     } else {
@@ -306,7 +310,8 @@ export function QueueFilters({ role }: { role: DemoRole }) {
         next.filterDept = depts[0] ?? null;
       }
     }
-    const dept = next.filterDept ?? filterDept;
+    const dept =
+      (next.filterDept as string | null | undefined) ?? filterDept;
     const brokerOk =
       !broker ||
       scopedBrokers.some(
@@ -432,8 +437,16 @@ export function QueueFilters({ role }: { role: DemoRole }) {
           Ngày nộp
           <DateRangePicker
             active={filters.dateNarrowed}
-            dateFrom={filters.dateNarrowed ? filters.dateFrom : toLocalDate(new Date().toISOString())}
-            dateTo={filters.dateNarrowed ? filters.dateTo : toLocalDate(new Date().toISOString())}
+            dateFrom={
+              filters.dateNarrowed
+                ? filters.dateFrom
+                : toLocalDate(new Date().toISOString())
+            }
+            dateTo={
+              filters.dateNarrowed
+                ? filters.dateTo
+                : toLocalDate(new Date().toISOString())
+            }
             idleLabel="Mọi ngày"
             onChange={onDateChange}
           />
@@ -449,7 +462,7 @@ export function QueueFilters({ role }: { role: DemoRole }) {
             onChange={(event) => setFindDraft(event.target.value)}
             onBlur={() => {
               const trimmed = findDraft.trim();
-              if (trimmed === urlFind) return;
+              if (trimmed === cookieFind) return;
               patch({ qFind: trimmed || null });
             }}
           />
@@ -491,7 +504,11 @@ export function QueueFilters({ role }: { role: DemoRole }) {
             />
           </label>
           {dirty ? (
-            <button type="button" className="filters-clear" onClick={clearFilters}>
+            <button
+              type="button"
+              className="filters-clear"
+              onClick={clearFilters}
+            >
               Xóa lọc
             </button>
           ) : null}

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import {
   evidenceMatchesTask,
   type DailyTask,
@@ -93,7 +92,6 @@ export function DailyTaskList({
   companyPosts?: CompanyPostOption[];
   accounts?: AccountOption[];
 }) {
-  const searchParams = useSearchParams();
   const { navigate } = useSoftNavigate();
   const [rows, setRows] = useState(tasks);
   const [items, setItems] = useState(evidence);
@@ -102,7 +100,7 @@ export function DailyTaskList({
   /** Open Bản ghi chứng cứ focused on this activity id. */
   function openRecord(e: TaskEvidenceItem) {
     if (!brokerId) return;
-    const href = withFilters("/records", searchParams, {
+    const href = withFilters("/records", undefined, {
       broker: brokerId,
       dateFrom: date,
       dateTo: date,

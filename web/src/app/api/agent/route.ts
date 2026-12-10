@@ -289,13 +289,14 @@ export async function POST(request: Request) {
     if (!message) {
       return NextResponse.json({ ok: false }, { status: 400 });
     }
-    const pageQuery = clip(String(body.query ?? ""), 2000);
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) {
       return NextResponse.json({ ok: false }, { status: 503 });
     }
 
-    const context = loadAgentContext(pageQuery);
+    // Identity + filters from cookies only — ignore client query for auth.
+    const context = await loadAgentContext();
+    const pageQuery = context.pageQuery;
     const contextJson = JSON.stringify(context).slice(0, 14000);
     const messages = buildMessages(Array.isArray(body.turns) ? body.turns : [], message, contextJson);
     const started = Date.now();

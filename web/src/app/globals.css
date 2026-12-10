@@ -69,6 +69,7 @@ a {
 }
 
 .topbar-brand .brand {
+  display: block;
   color: var(--brand);
 }
 
@@ -2934,37 +2935,78 @@ table.data tr.tot td {
 }
 
 /* Role picker */
-.role-grid {
+/* Home portal: two system cards */
+.portal {
+  max-width: 1000px;
+  padding-top: 48px;
+}
+
+.portal-brand {
+  color: var(--brand);
+  margin-bottom: 8px;
+}
+
+.portal-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
   margin-top: 20px;
 }
 
-@media (max-width: 900px) {
-  .role-grid {
+@media (max-width: 760px) {
+  .portal-grid {
     grid-template-columns: 1fr;
   }
 }
 
-.role-card {
+.portal-card {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 18px;
+  padding: 22px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.role-card h2 {
+.portal-card h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--brand);
 }
 
-.role-card .btn {
+.portal-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.portal-points {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  list-style: disc;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.portal-card .btn {
   margin-top: auto;
   width: 100%;
+}
+
+.portal-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.portal-error {
+  margin: 0;
+  color: var(--miss);
 }
 
 /* Daily task checklist (broker) */

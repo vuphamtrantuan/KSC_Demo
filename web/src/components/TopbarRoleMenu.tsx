@@ -7,7 +7,10 @@ import {
   homeForRole,
   type ScreenId,
 } from "@/lib/access";
-import type { DemoRole } from "@/lib/types";
+import { scopePatchForSession } from "@/lib/monitorEntry";
+import { closeAgentChat } from "@/lib/agentChrome";
+import { resetScopeCookieClient } from "@/lib/scopeCookie";
+import type { DemoRole, SessionContext } from "@/lib/types";
 
 const BROKER_OPTIONS = [
   { id: "MG001", label: "MG001 · Môi giới mẫu 001" },
@@ -41,7 +44,7 @@ type SwitchTarget =
 
 /**
  * Topbar role badge → dropdown. Sets demo session cookie then reloads in-app
- * (no trip back to the role-picker page).
+ * (no trip back to the home portal). This is the only role picker.
  */
 export function TopbarRoleMenu({
   role,
@@ -101,11 +104,7 @@ export function TopbarRoleMenu({
     setBusy(true);
     setError(null);
 
-    const sessionBody: {
-      role: string;
-      brokerId?: string;
-      departmentId?: string;
-    } = { role: target.role };
+    const sessionBody: SessionContext = { role: target.role };
     if (target.role === "broker") sessionBody.brokerId = target.brokerId;
     if (target.role === "manager") {
       sessionBody.departmentId = target.departmentId;
@@ -131,23 +130,16 @@ export function TopbarRoleMenu({
       return;
     }
 
-    const next = new URLSearchParams();
-    next.set("role", target.role);
-    next.set("pilot", "1");
-    next.set("dateFrom", "2026-12-07");
-    next.set("dateTo", "2026-12-09");
-    if (target.role === "broker") next.set("brokerId", target.brokerId);
-    if (target.role === "manager") {
-      next.set("departmentId", target.departmentId);
-      next.set("filterDept", target.departmentId);
-    }
+    resetScopeCookieClient(scopePatchForSession(sessionBody));
+    closeAgentChat();
 
     const path = window.location.pathname;
     const screen = PATH_TO_SCREEN[path];
     const stay =
       screen && canAccess(target.role, screen) ? path : homeForRole(target.role);
 
-    window.location.assign(`${stay}?${next.toString()}`);
+    // Path-only — identity is the signed session cookie; scope is avi_scope.
+    window.location.assign(stay);
   }
 
   return (

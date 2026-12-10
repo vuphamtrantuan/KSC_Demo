@@ -1,15 +1,9 @@
 import { AppShell } from "@/components/AppShell";
 import { requireScreen } from "@/lib/guard";
-import { toSearchParams } from "@/lib/params";
 import { createServerClient } from "@/lib/supabase/server";
 
-export default async function AuditPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const sp = toSearchParams(await searchParams);
-  const filters = requireScreen(sp, "audit");
+export default async function AuditPage() {
+  const filters = await requireScreen("audit");
   const supabase = createServerClient();
   const { data } = await supabase
     .from("audit_log")
@@ -23,7 +17,8 @@ export default async function AuditPage({
       crumb="Nhật ký nguồn & thay đổi quy định"
       active="audit"
       role={filters.role}
-      searchParams={sp}
+      brokerId={filters.brokerId}
+      departmentId={filters.departmentId}
       showFilters={false}
     >
       <div className="tw card" style={{ padding: 0 }}>

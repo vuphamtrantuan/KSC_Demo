@@ -4,7 +4,6 @@ import { RecordsFocus } from "@/components/RecordsFocus";
 import { ALL_PLATFORMS } from "@/lib/filters";
 import { requireScreen } from "@/lib/guard";
 import { resolveRecordImageSrc } from "@/lib/imagesRef";
-import { toSearchParams } from "@/lib/params";
 import { listBrokers, listRules } from "@/lib/queries";
 import { findRule } from "@/lib/scoring";
 import { createServerClient } from "@/lib/supabase/server";
@@ -47,14 +46,9 @@ function postTypeLabel(raw: string) {
 /**
  * Bản ghi chứng cứ — nhật ký 4 chỉ tiêu / 2 loại bài / nền tảng / đúng giờ·sai giờ.
  */
-export default async function RecordsPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const sp = toSearchParams(await searchParams);
-  const filters = requireScreen(sp, "records");
-  const focusId = sp.get("focus");
+export default async function RecordsPage() {
+  const filters = await requireScreen("records");
+  const focusId = filters.focus || null;
   const brokers = await listBrokers({
     pilotOnly: filters.pilotOnly,
     departmentId:
@@ -103,7 +97,8 @@ export default async function RecordsPage({
       crumb="Bản ghi chứng cứ"
       active="records"
       role={filters.role}
-      searchParams={sp}
+      brokerId={filters.brokerId}
+      departmentId={filters.departmentId}
     >
       <div className="records-stack">
         <RecordsFocus focusId={focusId} />

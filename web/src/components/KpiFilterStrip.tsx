@@ -1,6 +1,5 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { pct } from "@/lib/aggregate";
 import type {
   FilterStatBlock,
@@ -140,8 +139,8 @@ export function KpiFilterStrip({
   /** Full-width row above the platform/review pair. */
   evidence?: React.ReactNode;
 }) {
-  const searchParams = useSearchParams();
-  const queryKey = searchParams.toString();
+  // Scope is cookie-only; table drill-downs encode patches on SoftLink hrefs.
+  const queryKey = "";
 
   const workChips = (
     <div className="kpi-filter-chips kpi-filter-chips-row">

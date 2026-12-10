@@ -71,13 +71,30 @@ function text(value: unknown): string {
   return value == null ? "" : String(value);
 }
 
+type QueueFilterSource = {
+  qStatus?: string | null;
+  qMetric?: string | null;
+  qWarn?: string | null;
+  qFrom?: string | null;
+  qTo?: string | null;
+  qFind?: string | null;
+};
+
 /**
- * Queue filters from the URL.
+ * Queue filters from avi_scope (or a URLSearchParams leftover).
  * Missing status means PENDING. Missing qFrom/qTo means every submitted day.
  * The KPI period on the screen does not hide the queue.
  */
-export function parseQueueFilters(sp: URLSearchParams): QueueFilters {
-  const statusRaw = (sp.get("qStatus") ?? "PENDING").toUpperCase();
+export function parseQueueFilters(
+  source: URLSearchParams | QueueFilterSource,
+): QueueFilters {
+  const get = (key: keyof QueueFilterSource): string | null => {
+    if (source instanceof URLSearchParams) return source.get(key);
+    const value = source[key];
+    return value == null || value === "" ? null : String(value);
+  };
+
+  const statusRaw = (get("qStatus") ?? "PENDING").toUpperCase();
   const status: QueueStatusFilter =
     statusRaw === "ALL"
       ? "all"
@@ -88,19 +105,19 @@ export function parseQueueFilters(sp: URLSearchParams): QueueFilters {
         ? statusRaw
         : "PENDING";
 
-  const metricRaw = (sp.get("qMetric") ?? "").toUpperCase();
+  const metricRaw = (get("qMetric") ?? "").toUpperCase();
   const metric: QueueMetricFilter = QUEUE_METRICS.includes(
     metricRaw as (typeof QUEUE_METRICS)[number],
   )
     ? (metricRaw as (typeof QUEUE_METRICS)[number])
     : "all";
 
-  const warnRaw = (sp.get("qWarn") ?? "all").toLowerCase();
+  const warnRaw = (get("qWarn") ?? "all").toLowerCase();
   const warn: QueueWarnFilter =
     warnRaw === "yes" || warnRaw === "no" ? warnRaw : "all";
 
-  let dateFrom = ymd(sp.get("qFrom")) ?? "";
-  let dateTo = ymd(sp.get("qTo")) ?? "";
+  let dateFrom = ymd(get("qFrom")) ?? "";
+  let dateTo = ymd(get("qTo")) ?? "";
   const dateNarrowed = Boolean(dateFrom || dateTo);
   if (dateNarrowed) {
     if (!dateFrom) dateFrom = dateTo;
@@ -118,7 +135,7 @@ export function parseQueueFilters(sp: URLSearchParams): QueueFilters {
     dateTo,
     metric,
     warn,
-    find: (sp.get("qFind") ?? "").trim(),
+    find: (get("qFind") ?? "").trim(),
     dateNarrowed,
   };
 }

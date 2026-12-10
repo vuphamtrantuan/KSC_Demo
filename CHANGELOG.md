@@ -4,6 +4,29 @@
 
 ### Fixed
 
+- Vercel env: đồng bộ lại `ANTHROPIC_API_KEY` (đã xác nhận Messages API + `claude-sonnet-5-5` trả 200) cùng Supabase URL/anon/service_role với `web/.env.local` trước khi redeploy production.
+
+### Added
+
+- `SRS/Diem_can_thao_luan_khi_trien_khai.pdf` — điểm cần thảo luận khi phỏng vấn: lý do chọn live web app; yêu cầu chưa rõ + giải pháp tạm thời/mở rộng; đề xuất AI Companion và giới hạn demo.
+- Trang chủ portal 2 hệ thống: **Giám Sát Truyền Thông** và **Báo Giá Căn Hộ** — bỏ chọn Role trước khi vào giám sát; Role đổi trong topbar sau khi vào module.
+- Module **Báo giá căn hộ** (`/quotation`): tra cứu 10 căn từ `Du_lieu_bao_gia.xlsx`, so sánh 3 PTTT, phiếu báo giá theo `Mau_bao_gia_trong.pdf` (in / Save as PDF); chặn RESERVED/SOLD; tab sửa chiết khấu & tiến độ thanh toán; engine tính giá thuần (làm tròn đồng, đợt cuối hấp thụ chênh lệch).
+
+### Changed
+
+- Giám sát: vào hệ thống hoặc đổi màn (TopNav / SoftLink sang path khác) → reset filter KPI/hàng đợi về mặc định kỳ và **đóng cửa sổ chat**; đổi bộ lọc trên cùng màn không reset. Chat mặc định đóng.
+
+### Fixed
+
+- Tách `getScopeCookie` sang `scopeCookie.server.ts` (dùng `next/headers`) — file `scopeCookie.ts` còn lại an toàn cho Client Components; sửa lỗi `/queue` (`cookies is not defined`).
+- Trợ lý chat: `ANTHROPIC_API_KEY` cũ invalid (401) khiến `/api/agent` không trả lời; đã thay key mới và restart `npm run dev` — chat trả lời bình thường.
+
+### Changed
+
+- Cookie-only state: identity chỉ từ cookie phiên đã ký (`avi_demo_session`); filter/UI (kỳ, phòng, team, NV, nền tảng, tab, hàng đợi…) nằm trong `avi_scope`. URL app chỉ còn path (`/monitor`, `/queue`…) — middleware strip query để chặn spoof quyền / copy link filter. SoftLink hấp thụ query legacy vào cookie rồi refresh; FilterBar/QueueFilters ghi cookie + `router.refresh()`. Export/agent đọc session+scope từ cookie, không tin query client.
+
+### Fixed
+
 - Vercel build: sửa lỗi TypeScript (`fetchAll`, `listScores`, `filterOptionsCache`, `AgentChat`, `FilterBar`, `monitor`, `rules/restore`) và path ảnh minh chứng trong `evidenceContext` để Turbopack không trace cả project.
 
 ### Added
@@ -22,7 +45,7 @@
 ### Changed
 
 - Hàng đợi duyệt: link không phải bài Facebook/TikTok/YouTube/Zalo (kể cả `example.invalid` lệch bài đã khai), thiếu ảnh, và LIKE/SHARE/COMMENT trùng cùng người + bài hoặc URL + loại + ngày được cảnh báo và chặn nút Duyệt.
-- Hàng đợi duyệt: lọc theo trạng thái, ngày nộp, phòng/nhân viên, loại việc, cảnh báo và ô tìm; bộ lọc giữ trên URL. Ngày nộp mặc định là mọi ngày, không lấy kỳ KPI trên màn hình.
+- Hàng đợi duyệt: lọc theo trạng thái, ngày nộp, phòng/nhân viên, loại việc, cảnh báo và ô tìm; bộ lọc giữ trong cookie scope (không trên URL). Ngày nộp mặc định là mọi ngày, không lấy kỳ KPI trên màn hình.
 - Hàng đợi duyệt gộp hồ sơ nộp và nhật ký gốc thành một danh sách. Cùng bộ lọc trạng thái: PENDING của data gốc là đang chờ duyệt. Dòng phát sinh EV-/PV- không lặp lại hồ sơ nộp.
 - Tắt huy hiệu công cụ Next.js lúc chạy local vì nó che nội dung.
 - Trợ lý: nút «Xóa lịch sử» xóa đoạn chat của phiên đang mở và đưa về câu chào. Câu trả lời đang chờ không ghi lại sau khi xóa.

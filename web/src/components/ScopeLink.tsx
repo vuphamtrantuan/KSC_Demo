@@ -1,22 +1,13 @@
 "use client";
 
 import type { MouseEvent, ReactNode } from "react";
-import {
-  readScopeCookieClient,
-  writeScopeCookieClient,
-  type ScopeState,
-} from "@/lib/scopeCookie";
+import type { ScopePatch } from "@/lib/scopeCookie";
 import { useSoftNavigate } from "./PendingNavigation";
 
-type ScopePatch = Partial<
-  Pick<
-    ScopeState,
-    "filterDept" | "team" | "broker" | "pilot" | "dateFrom" | "dateTo"
-  >
->;
-
 /**
- * Navigate with session URL + write scope into cookie (soft-nav + skeleton).
+ * Navigate to a path and optionally patch avi_scope (soft-nav + skeleton).
+ * Address bar stays path-only. Cross-path nav resets filters first; `scope`
+ * is applied after that reset.
  */
 export function ScopeLink({
   href,
@@ -30,6 +21,7 @@ export function ScopeLink({
   children: ReactNode;
 }) {
   const { navigate } = useSoftNavigate();
+  const path = href.split("?")[0] || href;
 
   function onClick(e: MouseEvent<HTMLAnchorElement>) {
     if (
@@ -43,27 +35,11 @@ export function ScopeLink({
       return;
     }
     e.preventDefault();
-    if (scope) {
-      const current = readScopeCookieClient();
-      writeScopeCookieClient({
-        ...current,
-        filterDept:
-          scope.filterDept !== undefined
-            ? scope.filterDept
-            : current.filterDept,
-        team: scope.team !== undefined ? scope.team : current.team,
-        broker: scope.broker !== undefined ? scope.broker : current.broker,
-        pilot: scope.pilot !== undefined ? scope.pilot : current.pilot,
-        dateFrom:
-          scope.dateFrom !== undefined ? scope.dateFrom : current.dateFrom,
-        dateTo: scope.dateTo !== undefined ? scope.dateTo : current.dateTo,
-      });
-    }
-    navigate(href);
+    navigate(path, { scope });
   }
 
   return (
-    <a href={href} className={className} onClick={onClick}>
+    <a href={path} className={className} onClick={onClick}>
       {children}
     </a>
   );

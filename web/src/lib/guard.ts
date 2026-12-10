@@ -1,16 +1,21 @@
 import { redirect } from "next/navigation";
 import { canAccess, homeForRole, type ScreenId } from "./access";
-import { parseAppFilters } from "./filters";
-import type { DemoRole } from "./types";
+import { getDemoSession } from "./demoSession";
+import { buildAppFilters, type AppFilters } from "./filters";
+import { getScopeCookie } from "./scopeCookie.server";
 
 /**
- * Enforce simulated RBAC; redirect unauthorized roles to their home screen.
+ * Enforce demo RBAC from signed session cookie (never from URL).
+ * Redirects unauthenticated users home; unauthorized roles to their home screen.
  */
-export function requireScreen(sp: URLSearchParams, screen: ScreenId) {
-  const filters = parseAppFilters(sp);
-  const role = filters.role as DemoRole;
-  if (!canAccess(role, screen)) {
-    redirect(`${homeForRole(role)}?${sp.toString()}`);
+export async function requireScreen(screen: ScreenId): Promise<AppFilters> {
+  const session = await getDemoSession();
+  if (!session) {
+    redirect("/");
   }
-  return filters;
+  if (!canAccess(session.role, screen)) {
+    redirect(homeForRole(session.role));
+  }
+  const scope = await getScopeCookie();
+  return buildAppFilters(session, scope);
 }

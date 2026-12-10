@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
+import { CatalogTabs } from "@/components/CatalogTabs";
+import { SoftLink } from "@/components/SoftLink";
 import { withFilters } from "@/lib/filters";
 import { requireScreen } from "@/lib/guard";
-import { toSearchParams } from "@/lib/params";
 import { listBrokers, listRules } from "@/lib/queries";
 import { createServerClient } from "@/lib/supabase/server";
 
@@ -11,14 +11,9 @@ type Tab = "brokers" | "accounts" | "posts" | "rules";
 /**
  * Master data screen — môi giới, tài khoản, bài công ty, quy định hiệu lực.
  */
-export default async function CatalogPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const sp = toSearchParams(await searchParams);
-  const filters = requireScreen(sp, "catalog");
-  const tab = ((sp.get("tab") as Tab) || "brokers") as Tab;
+export default async function CatalogPage() {
+  const filters = await requireScreen("catalog");
+  const tab = ((filters.tab as Tab) || "brokers") as Tab;
 
   const brokers = await listBrokers({
     pilotOnly: filters.pilotOnly,
@@ -75,27 +70,12 @@ export default async function CatalogPage({
       crumb={`${filters.role === "manager" ? "Trưởng phòng" : "Ban điều hành"} › Danh mục`}
       active="catalog"
       role={filters.role}
-      searchParams={sp}
+      brokerId={filters.brokerId}
+      departmentId={filters.departmentId}
       showFilters={tab === "brokers" || tab === "accounts"}
       showPlatformFilter={false}
     >
-      <div className="chips" style={{ marginBottom: 16 }}>
-        {tabs.map((t) => {
-          const href = withFilters("/catalog", sp, { tab: t.id });
-          const on = tab === t.id;
-          return (
-            <Link
-              key={t.id}
-              href={href}
-              className={`chip ${on ? "on" : ""}`}
-              style={{ display: "inline-flex", alignItems: "center" }}
-            >
-              {t.label}
-              {typeof t.count === "number" ? ` (${t.count})` : ""}
-            </Link>
-          );
-        })}
-      </div>
+      <CatalogTabs tabs={tabs} active={tab} />
 
       {tab === "brokers" ? (
         <div className="tw card" style={{ padding: 0 }}>
@@ -130,15 +110,15 @@ export default async function CatalogPage({
                   <td>{b.active ? "Yes" : "No"}</td>
                   <td>{b.consent_scope}</td>
                   <td>
-                    <Link
+                    <SoftLink
                       className="lk"
-                      href={withFilters("/monitor", sp, {
+                      href={withFilters("/monitor", undefined, {
                         broker: b.broker_id,
                         filterDept: b.department_id,
                       })}
                     >
                       KPI ›
-                    </Link>
+                    </SoftLink>
                   </td>
                 </tr>
               ))}
@@ -236,9 +216,9 @@ export default async function CatalogPage({
           <div className="hd">
             <h2>Quy định đang hiệu lực</h2>
             {filters.role === "executive" || filters.role === "reviewer" ? (
-              <Link className="lk" href={withFilters("/rules", sp)}>
+              <SoftLink className="lk" href="/rules">
                 Sửa quy định ›
-              </Link>
+              </SoftLink>
             ) : null}
           </div>
           <div className="tw" style={{ border: "none" }}>

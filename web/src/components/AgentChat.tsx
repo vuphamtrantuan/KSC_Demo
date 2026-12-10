@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { SoftLink } from "./SoftLink";
 import {
   A2UI_DEMO_STORAGE_KEY,
   DEMO_PROMPTS,
@@ -15,11 +15,14 @@ import {
   type DemoPart,
   type DemoSurface,
 } from "@/lib/a2uiDemo";
-
-const CHROME_KEY = `${A2UI_DEMO_STORAGE_KEY}:chrome`;
+import {
+  AGENT_CHROME_EVENT,
+  readAgentChrome,
+  writeAgentChrome,
+  type AgentChrome,
+} from "@/lib/agentChrome";
 
 type StoredTurns = { turns: ChatTurn[] };
-type StoredChrome = { collapsed: boolean };
 
 type MetricPart = Extract<DemoPart, { kind: "metric" }>;
 type LinkPart = Extract<DemoPart, { kind: "link" }>;
@@ -91,17 +94,17 @@ function SurfaceCard({ surface }: { surface: DemoSurface }) {
                 <strong>{part.value}</strong>
                 {part.hint ? <em>{part.hint}</em> : null}
                 {href ? (
-                  <Link className="agent-surface-link" href={href}>
+                  <SoftLink className="agent-surface-link" href={href}>
                     {action}
-                  </Link>
+                  </SoftLink>
                 ) : null}
               </div>
             );
           }
           return (
-            <Link key={index} className="agent-surface-link" href={part.href}>
+            <SoftLink key={index} className="agent-surface-link" href={part.href}>
               {part.label}
-            </Link>
+            </SoftLink>
           );
         })}
       </div>
@@ -146,14 +149,16 @@ function RobotIcon() {
 /**
  * Floating assistant. The server returns a local catalog; this component renders it.
  */
-export function AgentChat({ query }: { query: string }) {
-  const [collapsed, setCollapsed] = useState(false);
+export function AgentChat({ query = "" }: { query?: string }) {
+  // Default closed — open only when the user clicks the launcher.
+  const [collapsed, setCollapsed] = useState(true);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const [turns, setTurns] = useState<ChatTurn[]>([WELCOME_TURN]);
   const [ready, setReady] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
-  const sessionKey = chatStorageKey(query);
+  // Chat history keyed by demo session cookie presence — not URL query.
+  const sessionKey = chatStorageKey(query || "cookie-session");
   const sessionKeyRef = useRef(sessionKey);
   const skipSave = useRef(true);
   const epochRef = useRef(0);
@@ -162,15 +167,7 @@ export function AgentChat({ query }: { query: string }) {
     !draft.trim() && !pending && turns.length === 1 && turns[0]?.id === "welcome";
 
   useEffect(() => {
-    const chromeRaw = sessionStorage.getItem(CHROME_KEY);
-    if (chromeRaw) {
-      try {
-        const chrome = JSON.parse(chromeRaw) as StoredChrome;
-        setCollapsed(Boolean(chrome.collapsed));
-      } catch {
-        sessionStorage.removeItem(CHROME_KEY);
-      }
-    }
+    setCollapsed(readAgentChrome().collapsed);
 
     sessionStorage.removeItem(A2UI_DEMO_STORAGE_KEY);
     const raw = sessionStorage.getItem(sessionKey);
@@ -197,6 +194,17 @@ export function AgentChat({ query }: { query: string }) {
   }, [sessionKey]);
 
   useEffect(() => {
+    function onChrome(event: Event) {
+      const detail = (event as CustomEvent<AgentChrome>).detail;
+      if (detail && typeof detail.collapsed === "boolean") {
+        setCollapsed(detail.collapsed);
+      }
+    }
+    window.addEventListener(AGENT_CHROME_EVENT, onChrome);
+    return () => window.removeEventListener(AGENT_CHROME_EVENT, onChrome);
+  }, []);
+
+  useEffect(() => {
     if (!ready) return;
     if (skipSave.current) {
       skipSave.current = false;
@@ -204,8 +212,7 @@ export function AgentChat({ query }: { query: string }) {
     }
     const stored: StoredTurns = { turns };
     sessionStorage.setItem(sessionKey, JSON.stringify(stored));
-    const chrome: StoredChrome = { collapsed };
-    sessionStorage.setItem(CHROME_KEY, JSON.stringify(chrome));
+    writeAgentChrome({ collapsed });
   }, [collapsed, ready, sessionKey, turns]);
 
   useEffect(() => {

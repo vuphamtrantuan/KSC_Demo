@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
 import { ALL_PLATFORMS } from "@/lib/filters";
 import {
   getFilterOptionsCached,
@@ -9,6 +8,13 @@ import {
   peekFilterOptions,
   type FilterOptionsPayload,
 } from "@/lib/filterOptionsCache";
+import {
+  applyScopePatch,
+  patchScopeCookieClient,
+  readScopeCookieClient,
+  type ScopePatch,
+  type ScopeState,
+} from "@/lib/scopeCookie";
 import { toLocalDate } from "@/lib/timeWindow";
 import { DateRangePicker } from "./DateRangePicker";
 import { useSoftNavigate } from "./PendingNavigation";
@@ -38,7 +44,7 @@ function inclusiveDays(from: string, to: string): number {
 }
 
 function resolvePeriod(
-  raw: string | null,
+  raw: string | null | undefined,
   dateFrom: string,
   dateTo: string,
 ): PeriodId {
@@ -54,41 +60,57 @@ function resolvePeriod(
 }
 
 /**
- * Shared KPI filter bar — period + platforms on first row;
- * Phòng / Team / NV on second (scope) row.
+ * Shared KPI filter bar — reads/writes avi_scope cookie (URL stays path-only).
  * Broker: no scope filters (self-only).
  * Manager: locked to own phòng; may filter Team / NV trong phòng.
  */
 export function FilterBar({
   role = "executive",
+  departmentId = "",
   showPlatformFilter = true,
 }: {
   role?: "broker" | "manager" | "executive" | "reviewer";
-  /** @deprecated URL is read via useSearchParams; kept for call-site compat */
+  /** Manager's locked department from signed session. */
+  departmentId?: string;
+  /** @deprecated kept for call-site compat */
   query?: string;
   showPlatformFilter?: boolean;
 }) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const { navigate } = useSoftNavigate();
+  const { applyScope } = useSoftNavigate();
   const allowScope = role !== "broker";
   const allowDeptPick = role === "executive";
-  const sessionDept = searchParams.get("departmentId") ?? "";
+  const sessionDept = departmentId;
 
-  const pilot = (searchParams.get("pilot") ?? "1") === "1";
-  const dateFrom = searchParams.get("dateFrom") ?? "2026-12-07";
-  const dateTo = searchParams.get("dateTo") ?? "2026-12-09";
-  const period = resolvePeriod(searchParams.get("period"), dateFrom, dateTo);
+  const [scope, setScope] = useState<ScopeState>(() => readScopeCookieClient());
+  const [tick, setTick] = useState(0);
+
+  // Re-read cookie after server refresh / external ScopeLink patches.
+  useEffect(() => {
+    setScope(readScopeCookieClient());
+  }, [tick]);
+
+  useEffect(() => {
+    function onFocus() {
+      setScope(readScopeCookieClient());
+    }
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, []);
+
+  const pilot = scope.pilot;
+  const dateFrom = scope.dateFrom;
+  const dateTo = scope.dateTo;
+  const period = resolvePeriod(scope.period, dateFrom, dateTo);
   const filterDept = !allowScope
     ? ""
     : role === "manager"
       ? sessionDept
-      : (searchParams.get("filterDept") ?? "");
-  const team = allowScope ? (searchParams.get("team") ?? "") : "";
-  const broker = allowScope ? (searchParams.get("broker") ?? "") : "";
-  const platforms = (searchParams.get("platforms") ?? ALL_PLATFORMS.join(","))
-    .split(",")
-    .filter(Boolean);
+      : scope.filterDept;
+  const team = allowScope ? scope.team : "";
+  const broker = allowScope ? scope.broker : "";
+  const platforms = scope.platforms.length
+    ? scope.platforms
+    : [...ALL_PLATFORMS];
 
   const cached = peekFilterOptions();
   const [options, setOptions] = useState<FilterOptionsPayload>(
@@ -123,9 +145,6 @@ export function FilterBar({
     };
   }, [allowScope]);
 
-  const queryKey = searchParams.toString();
-
-  // Scope universe: when pilot mode on, only pilot brokers (and their phòng/team)
   const scopedBrokers = useMemo(() => {
     return options.brokers.filter((b) => (pilot ? !!b.pilot : true));
   }, [options.brokers, pilot]);
@@ -154,38 +173,45 @@ export function FilterBar({
     });
   }, [scopedBrokers, filterDept, team]);
 
-  // One-shot URL normalize: role locks + drop selections outside pilot universe
+  // Normalize role locks + drop selections outside pilot universe into cookie.
   useEffect(() => {
-    const sp = new URLSearchParams(queryKey);
+    const current = readScopeCookieClient();
+    const patch: ScopePatch = {};
     let dirty = false;
 
     if (role === "broker") {
-      for (const k of ["filterDept", "team", "broker"] as const) {
-        if (sp.has(k)) {
-          sp.delete(k);
-          dirty = true;
-        }
+      if (current.filterDept || current.team || current.broker) {
+        patch.filterDept = null;
+        patch.team = null;
+        patch.broker = null;
+        dirty = true;
       }
     } else if (role === "manager" && sessionDept) {
-      if (sp.get("filterDept") !== sessionDept) {
-        sp.set("filterDept", sessionDept);
+      if (current.filterDept !== sessionDept) {
+        patch.filterDept = sessionDept;
         dirty = true;
       }
     }
 
     if (allowScope && scopedBrokers.length > 0) {
-      const dept = sp.get("filterDept") ?? "";
-      const tm = sp.get("team") ?? "";
-      const br = sp.get("broker") ?? "";
+      const dept =
+        role === "manager" && sessionDept
+          ? sessionDept
+          : (patch.filterDept !== undefined
+              ? patch.filterDept || ""
+              : current.filterDept);
+      const tm = patch.team !== undefined ? patch.team || "" : current.team;
+      const br =
+        patch.broker !== undefined ? patch.broker || "" : current.broker;
 
       if (
         allowDeptPick &&
         dept &&
         !scopedBrokers.some((b) => b.departmentId === dept)
       ) {
-        sp.delete("filterDept");
-        sp.delete("team");
-        sp.delete("broker");
+        patch.filterDept = null;
+        patch.team = null;
+        patch.broker = null;
         dirty = true;
       } else if (
         tm &&
@@ -193,8 +219,8 @@ export function FilterBar({
           (b) => b.team === tm && (!dept || b.departmentId === dept),
         )
       ) {
-        sp.delete("team");
-        sp.delete("broker");
+        patch.team = null;
+        patch.broker = null;
         dirty = true;
       } else if (
         br &&
@@ -205,26 +231,25 @@ export function FilterBar({
             (!tm || b.team === tm),
         )
       ) {
-        sp.delete("broker");
+        patch.broker = null;
         dirty = true;
       }
 
       if (role === "manager" && sessionDept) {
-        sp.set("filterDept", sessionDept);
+        patch.filterDept = sessionDept;
       }
     }
 
     if (!dirty) return;
-    navigate(`${pathname}?${sp.toString()}`, "replace");
+    setScope(applyScopePatch(current, patch));
+    applyScope(patch);
   }, [
     role,
     sessionDept,
     allowScope,
     allowDeptPick,
     scopedBrokers,
-    queryKey,
-    pathname,
-    navigate,
+    applyScope,
   ]);
 
   const deptLabel =
@@ -234,7 +259,6 @@ export function FilterBar({
   const brokerLabel =
     scopedBrokers.find((b) => b.value === broker)?.label ?? broker;
 
-  // Manager: không chip Phòng (không được bỏ / đổi phòng)
   const activeChips = [
     allowDeptPick && filterDept
       ? { key: "filterDept", label: `Phòng · ${deptLabel}` }
@@ -243,21 +267,20 @@ export function FilterBar({
     broker ? { key: "broker", label: `NV · ${brokerLabel}` } : null,
   ].filter(Boolean) as { key: string; label: string }[];
 
-  function patch(next: Record<string, string | null>) {
-    const sp = new URLSearchParams(queryKey);
-    Object.entries(next).forEach(([k, v]) => {
-      if (v === null || v === "") sp.delete(k);
-      else sp.set(k, v);
-    });
+  function patch(next: ScopePatch) {
+    const merged: ScopePatch = { ...next };
     if (role === "manager" && sessionDept) {
-      sp.set("filterDept", sessionDept);
+      merged.filterDept = sessionDept;
     }
     if (role === "broker") {
-      sp.delete("filterDept");
-      sp.delete("team");
-      sp.delete("broker");
+      merged.filterDept = null;
+      merged.team = null;
+      merged.broker = null;
     }
-    navigate(`${pathname}?${sp.toString()}`);
+    const updated = patchScopeCookieClient(merged);
+    setScope(updated);
+    setTick((n) => n + 1);
+    applyScope(merged);
   }
 
   function clearScopeFilters() {
@@ -287,7 +310,7 @@ export function FilterBar({
       patch({ filterDept: null, team: null, broker: null });
       return;
     }
-    const next: Record<string, string | null> = { filterDept: v };
+    const next: ScopePatch = { filterDept: v };
     const teamOk =
       !team ||
       scopedBrokers.some((b) => b.departmentId === v && b.team === team);
@@ -309,7 +332,7 @@ export function FilterBar({
       patch({ team: null, broker: null });
       return;
     }
-    const next: Record<string, string | null> = { team: v };
+    const next: ScopePatch = { team: v };
     if (role === "manager" && sessionDept) {
       next.filterDept = sessionDept;
     } else {
@@ -332,7 +355,7 @@ export function FilterBar({
         next.filterDept = depts[0] ?? null;
       }
     }
-    const dept = next.filterDept ?? filterDept;
+    const dept = (next.filterDept as string | null | undefined) ?? filterDept;
     const brokerOk =
       !broker ||
       scopedBrokers.some(
@@ -372,7 +395,9 @@ export function FilterBar({
     if (set.has(p)) set.delete(p);
     else set.add(p);
     const list = ALL_PLATFORMS.filter((x) => set.has(x));
-    patch({ platforms: list.length ? list.join(",") : ALL_PLATFORMS.join(",") });
+    patch({
+      platforms: list.length ? list : [...ALL_PLATFORMS],
+    });
   }
 
   function setPeriodPreset(id: Exclude<PeriodId, "range">) {
@@ -442,7 +467,7 @@ export function FilterBar({
             <input
               type="checkbox"
               checked={pilot}
-              onChange={(e) => patch({ pilot: e.target.checked ? "1" : "0" })}
+              onChange={(e) => patch({ pilot: e.target.checked })}
             />
             Chỉ 20 người pilot
           </label>
