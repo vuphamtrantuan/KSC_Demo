@@ -21,7 +21,7 @@ export async function getScopedScores(
     ALL_PLATFORMS.every((p) => filters.platforms.includes(p));
 
   if (allSelected) {
-    return (await listScores(brokerIds, filters)) as ScoreDaily[];
+    return listScores(brokerIds, filters);
   }
 
   const supabase = createServerClient();

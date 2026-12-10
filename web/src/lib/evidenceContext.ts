@@ -14,18 +14,19 @@ import {
   type WindowRule,
 } from "./evidenceAssess";
 
-const EVIDENCE_DIRS = [
-  path.join(process.cwd(), "public", "evidence"),
-  path.join(process.cwd(), "data", "images_ref"),
-];
-
 /** SHA-256 of a stored screenshot. Missing files are skipped. */
 async function hashImageFile(fileName: string): Promise<string | null> {
   const base = fileName.split(/[/\\]/).pop() ?? "";
   if (!base || base.includes("..")) return null;
-  for (const dir of EVIDENCE_DIRS) {
+  // Keep paths statically scoped under public/evidence + data/images_ref
+  // so Turbopack does not trace the whole project into the serverless bundle.
+  const candidates = [
+    path.join(process.cwd(), "public", "evidence", base),
+    path.join(process.cwd(), "data", "images_ref", base),
+  ];
+  for (const file of candidates) {
     try {
-      const buf = await readFile(path.join(dir, base));
+      const buf = await readFile(/*turbopackIgnore: true*/ file);
       return createHash("sha256").update(buf).digest("hex");
     } catch {
       // Try the next folder.

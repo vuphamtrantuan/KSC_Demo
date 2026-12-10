@@ -63,7 +63,7 @@ export function FilterBar({
   role = "executive",
   showPlatformFilter = true,
 }: {
-  role?: "broker" | "manager" | "executive";
+  role?: "broker" | "manager" | "executive" | "reviewer";
   /** @deprecated URL is read via useSearchParams; kept for call-site compat */
   query?: string;
   showPlatformFilter?: boolean;

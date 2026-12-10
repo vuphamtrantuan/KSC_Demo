@@ -401,6 +401,9 @@ export default async function MonitorPage({
           achievedPeopleDays: number;
           shortPeopleDays: number;
           unverifiedPeopleDays: number;
+          determinablePeopleDays?: number;
+          pendingCount?: number;
+          unavailableCount?: number;
         }
       > = {};
       for (const m of ["LIKE", "SHARE", "COMMENT", "POST"] as const) {

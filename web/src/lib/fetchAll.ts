@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * Page through a Supabase table select until all rows are loaded.
  * Default PostgREST max is 1000 rows per request.
  */
-export async function fetchAll<T extends Record<string, unknown>>(
+export async function fetchAll<T>(
   supabase: SupabaseClient,
   table: string,
   columns = "*",
@@ -19,7 +19,7 @@ export async function fetchAll<T extends Record<string, unknown>>(
       .select(columns)
       .range(from, to);
     if (error) throw new Error(`${table}: ${error.message}`);
-    const chunk = (data ?? []) as T[];
+    const chunk = (data ?? []) as unknown as T[];
     rows.push(...chunk);
     if (chunk.length < pageSize) break;
     from += pageSize;

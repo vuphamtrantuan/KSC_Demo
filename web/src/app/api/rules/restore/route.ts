@@ -38,7 +38,9 @@ export async function POST(request: Request) {
 
     const snapshotRules = (
       Array.isArray(version.rules) ? version.rules : []
-    ).map((r) => normalizeRuleRow(r as Record<string, unknown>)) as Rule[];
+    ).map((r: unknown) =>
+      normalizeRuleRow(r as Record<string, unknown>),
+    ) as Rule[];
 
     if (snapshotRules.length === 0) {
       return NextResponse.json(

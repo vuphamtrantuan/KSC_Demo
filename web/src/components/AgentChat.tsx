@@ -258,24 +258,23 @@ export function AgentChat({ query }: { query: string }) {
       } | null;
       const responseMs = Math.round(performance.now() - started);
       if (sessionKeyRef.current !== askedAs || epochRef.current !== askedEpoch) return;
-      if (!res.ok || !data?.text) {
+      const replyText = data?.text?.trim();
+      if (!res.ok || !replyText) {
         setTurns((current) => [...current, productErrorTurn()]);
         return;
       }
-      setTurns((current) => [
-        ...current,
-        {
-          id: `agent-${Date.now().toString(36)}`,
-          role: "agent",
-          text: data.text,
-          surface: data.surface,
-          usage: replyUsage({
-            responseMs,
-            inputTokens: data.usage?.inputTokens,
-            outputTokens: data.usage?.outputTokens,
-          }),
-        },
-      ]);
+      const agentTurn: ChatTurn = {
+        id: `agent-${Date.now().toString(36)}`,
+        role: "agent",
+        text: replyText,
+        surface: data?.surface,
+        usage: replyUsage({
+          responseMs,
+          inputTokens: data?.usage?.inputTokens,
+          outputTokens: data?.usage?.outputTokens,
+        }),
+      };
+      setTurns((current) => [...current, agentTurn]);
     } catch {
       if (sessionKeyRef.current !== askedAs || epochRef.current !== askedEpoch) return;
       setTurns((current) => [...current, replyFor(clean, query, [...turns, userTurn])]);

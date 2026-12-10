@@ -2,8 +2,13 @@
 
 ## 2026-12-10
 
+### Fixed
+
+- Vercel build: sửa lỗi TypeScript (`fetchAll`, `listScores`, `filterOptionsCache`, `AgentChat`, `FilterBar`, `monitor`, `rules/restore`) và path ảnh minh chứng trong `evidenceContext` để Turbopack không trace cả project.
+
 ### Added
 
+- Vercel: gắn `SUPABASE_SERVICE_ROLE_KEY` (secret format `sb_secret_…`) Production/Preview/Development và redeploy để admin/recompute dùng được.
 - Vercel deploy config: `web/vercel.json` (Next.js, region `sin1`); root `.gitignore` loại `UI_Guide/` + `SRS/`; `.env.example` + README ghi rõ env cho AI Agent (`ANTHROPIC_API_KEY`) và Root Directory = `web`.
 - Topbar: đổi vai trò bằng dropdown tại huy hiệu (Ban điều hành / Trưởng phòng / Nhân viên) — set cookie phiên và giữ màn hiện tại nếu được phép, không quay về trang chọn vai trò.
 

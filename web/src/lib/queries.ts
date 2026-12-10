@@ -42,11 +42,11 @@ export async function listBrokers(filters: DashboardFilters = {}) {
 export async function listScores(
   brokerIds: string[],
   filters: DashboardFilters = {},
-) {
+): Promise<import("./types").ScoreDaily[]> {
   if (brokerIds.length === 0) return [];
   const supabase = createServerClient();
   const pageSize = 1000;
-  const rows: Record<string, unknown>[] = [];
+  const rows: import("./types").ScoreDaily[] = [];
 
   // Chunk broker ids to stay within PostgREST URL/filter limits.
   for (let i = 0; i < brokerIds.length; i += 100) {
@@ -62,7 +62,7 @@ export async function listScores(
       if (filters.dateTo) q = q.lte("local_date", filters.dateTo);
       const { data, error } = await q;
       if (error) throw new Error(error.message);
-      const chunk = data ?? [];
+      const chunk = (data ?? []) as unknown as import("./types").ScoreDaily[];
       rows.push(...chunk);
       if (chunk.length < pageSize) break;
       from += pageSize;

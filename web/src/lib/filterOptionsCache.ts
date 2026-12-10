@@ -47,11 +47,16 @@ export function getFilterOptionsCached(): Promise<FilterOptionsPayload> {
   inflight = fetch("/api/filter-options")
     .then(async (r) => {
       if (!r.ok) throw new Error("filter-options failed");
-      const data = (await r.json()) as FilterOptionsPayload;
-      if (!usable(data)) return { ...EMPTY, ...data, brokers: data?.brokers ?? [] };
-      memory = data;
+      const data = (await r.json()) as Partial<FilterOptionsPayload> | null;
+      const payload: FilterOptionsPayload = {
+        departments: Array.isArray(data?.departments) ? data.departments : [],
+        teams: Array.isArray(data?.teams) ? data.teams : [],
+        brokers: Array.isArray(data?.brokers) ? data.brokers : [],
+      };
+      if (!usable(payload)) return payload;
+      memory = payload;
       memoryVer = CACHE_VER;
-      return data;
+      return payload;
     })
     .catch(() => EMPTY)
     .finally(() => {
