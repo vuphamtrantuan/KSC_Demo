@@ -1657,6 +1657,21 @@ a {
   align-items: stretch;
 }
 
+/** Employee: pie + Tài khoản công việc on one row (saves vertical space). */
+.employee-platform-accounts-row {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.95fr) minmax(0, 1.35fr);
+  gap: 16px;
+  align-items: stretch;
+  margin-top: 16px;
+}
+
+.employee-platform-accounts-row .kpi-platform-section,
+.employee-platform-accounts-row .employee-accounts-card {
+  margin: 0;
+  min-width: 0;
+}
+
 .kpi-platform-section {
   margin: 0;
   min-width: 0;
@@ -1823,7 +1838,8 @@ a {
     grid-column: auto;
   }
 
-  .kpi-bottom-row {
+  .kpi-bottom-row,
+  .employee-platform-accounts-row {
     grid-template-columns: 1fr;
   }
 

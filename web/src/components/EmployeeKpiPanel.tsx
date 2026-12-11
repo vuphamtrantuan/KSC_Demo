@@ -5,7 +5,9 @@ import { useMemo, useState } from "react";
 import { DailyTaskList } from "./DailyTaskList";
 import { SoftLink } from "./SoftLink";
 import { MetricIcon } from "./MetricIcon";
+import { PlatformSharePie } from "./PlatformSharePie";
 import { buildDailyTasks, type TaskEvidenceItem } from "@/lib/dailyTasks";
+import type { PlatformContribution } from "@/lib/aggregate";
 import { withFilters } from "@/lib/filters";
 import { readScopeCookieClient } from "@/lib/scopeCookie";
 import { findRule } from "@/lib/scoring";
@@ -257,6 +259,7 @@ export function EmployeeKpiPanel({
   taskDate,
   taskEvidence = [],
   companyPosts = [],
+  platformStats = {},
 }: {
   broker: Broker;
   scores: ScoreDaily[];
@@ -270,6 +273,8 @@ export function EmployeeKpiPanel({
   /** Activity rows for taskDate (expand list under each checklist item). */
   taskEvidence?: TaskEvidenceItem[];
   companyPosts?: CompanyPostOption[];
+  /** Period platform share — shown beside Tài khoản công việc. */
+  platformStats?: Record<string, PlatformContribution>;
 }) {
   const scoreDates = useMemo(
     () => Array.from(new Set(scores.map((s) => s.local_date))).sort(),
@@ -486,48 +491,57 @@ export function EmployeeKpiPanel({
         </div>
       ) : null}
 
-      <div className="card" style={{ marginTop: 16 }}>
-        <div className="hd">
-          <h2>Tài khoản công việc ({accounts.length})</h2>
-          <small className="access-legend">
-            <span className="access-dot tone-full" aria-hidden /> Đủ quyền
-            <span className="access-dot tone-manual" aria-hidden /> Manual review
-            <span className="access-dot tone-denied" aria-hidden /> No access
-          </small>
-        </div>
-        <div className="tw" style={{ border: "none" }}>
-          <table className="data" style={{ minWidth: 0 }}>
-            <thead>
-              <tr>
-                <th>Tài khoản</th>
-                <th>Nền tảng</th>
-                <th className="access-col">LIKE</th>
-                <th className="access-col">SHARE</th>
-                <th className="access-col">COMMENT</th>
-                <th className="access-col">POST</th>
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.map((a) => (
-                <tr key={a.account_id}>
-                  <td>{a.account_id}</td>
-                  <td>{a.platform}</td>
-                  <td className="access-col">
-                    <AccessDot value={a.like_coverage} />
-                  </td>
-                  <td className="access-col">
-                    <AccessDot value={a.share_coverage} />
-                  </td>
-                  <td className="access-col">
-                    <AccessDot value={a.comment_coverage} />
-                  </td>
-                  <td className="access-col">
-                    <AccessDot value={a.post_coverage} />
-                  </td>
+      <div className="employee-platform-accounts-row">
+        <section className="card kpi-platform-section">
+          <div className="hd">
+            <h2>Đóng góp nền tảng</h2>
+          </div>
+          <PlatformSharePie platformStats={platformStats} />
+        </section>
+        <div className="card employee-accounts-card">
+          <div className="hd">
+            <h2>Tài khoản công việc ({accounts.length})</h2>
+            <small className="access-legend">
+              <span className="access-dot tone-full" aria-hidden /> Đủ quyền
+              <span className="access-dot tone-manual" aria-hidden /> Manual
+              review
+              <span className="access-dot tone-denied" aria-hidden /> No access
+            </small>
+          </div>
+          <div className="tw" style={{ border: "none" }}>
+            <table className="data" style={{ minWidth: 0 }}>
+              <thead>
+                <tr>
+                  <th>Tài khoản</th>
+                  <th>Nền tảng</th>
+                  <th className="access-col">LIKE</th>
+                  <th className="access-col">SHARE</th>
+                  <th className="access-col">COMMENT</th>
+                  <th className="access-col">POST</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {accounts.map((a) => (
+                  <tr key={a.account_id}>
+                    <td>{a.account_id}</td>
+                    <td>{a.platform}</td>
+                    <td className="access-col">
+                      <AccessDot value={a.like_coverage} />
+                    </td>
+                    <td className="access-col">
+                      <AccessDot value={a.share_coverage} />
+                    </td>
+                    <td className="access-col">
+                      <AccessDot value={a.comment_coverage} />
+                    </td>
+                    <td className="access-col">
+                      <AccessDot value={a.post_coverage} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 

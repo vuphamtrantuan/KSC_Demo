@@ -7,7 +7,7 @@ import {
 } from "@/lib/evidenceAssess";
 import { loadEvidenceContext } from "@/lib/evidenceContext";
 import { syncSubmissionToActivity } from "@/lib/promoteEvidence";
-import { recomputeScores } from "@/lib/recompute";
+import { recomputeScoresForScope } from "@/lib/recompute";
 import { createServerClient } from "@/lib/supabase/server";
 
 /**
@@ -89,7 +89,14 @@ export async function POST(request: Request) {
       { isDuplicate },
     );
 
-    const recompute = await recomputeScores();
+    const scopeDate =
+      current.task_date && /^\d{4}-\d{2}-\d{2}$/.test(current.task_date)
+        ? current.task_date
+        : current.submitted_at.slice(0, 10);
+    const recompute = await recomputeScoresForScope({
+      brokerIds: [current.broker_id],
+      dates: [scopeDate],
+    });
 
     await supabase.from("audit_log").insert({
       actor_role: actorRole,

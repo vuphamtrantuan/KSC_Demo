@@ -6,6 +6,7 @@ import {
   buildExportBundle,
   type ExportLevel,
 } from "@/lib/exportKpi";
+import { timed } from "@/lib/dbTiming";
 import { ALL_PLATFORMS, buildAppFilters } from "@/lib/filters";
 import { listBrokers } from "@/lib/queries";
 import { getScopeCookie } from "@/lib/scopeCookie.server";
@@ -65,9 +66,13 @@ export async function GET(request: Request) {
 
   // Same as monitor: KPI denominators stay all-platform (rule aggregate).
   // dateFrom/dateTo/metrics from avi_scope shape the exported KPI rows.
-  const scores = (await getScopedScores(
-    brokers.map((b) => b.broker_id),
-    { ...filters, platforms: [...ALL_PLATFORMS] },
+  const scores = (await timed(
+    "export.getScopedScores",
+    () =>
+      getScopedScores(brokers.map((b) => b.broker_id), {
+        ...filters,
+        platforms: [...ALL_PLATFORMS],
+      }) as Promise<ScoreDaily[]>,
   )) as ScoreDaily[];
 
   const bundle = buildExportBundle({

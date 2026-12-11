@@ -36,6 +36,10 @@ export async function listBrokers(filters: DashboardFilters = {}) {
   return data ?? [];
 }
 
+/** Columns needed by KPI aggregate / export (avoid select * payload). */
+const SCORE_DAILY_COLS =
+  "broker_id, local_date, metric, post_type, platform, target, verified_count, in_window_count, pending_count, unavailable_count, rejected_count, shortfall, achieved, determinable";
+
 /**
  * Load score_daily rows for the given brokers and date range (paginated).
  */
@@ -55,7 +59,7 @@ export async function listScores(
     for (;;) {
       let q = supabase
         .from("score_daily")
-        .select("*")
+        .select(SCORE_DAILY_COLS)
         .in("broker_id", idChunk)
         .range(from, from + pageSize - 1);
       if (filters.dateFrom) q = q.gte("local_date", filters.dateFrom);

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-11
+
+### Changed
+
+- Nhân viên (`/monitor` lọc NV): **Đóng góp nền tảng** chuyển xuống cùng hàng với **Tài khoản công việc** (bớt khoảng trống dọc); company/department giữ pie ở hàng KPI dưới.
+
+### Fixed
+
+- Pie **Đóng góp nền tảng**: sau soft-nav đổi filter (phòng/kỳ/NV) Chart.js giữ canvas cũ (tổng ĐÃ XM không đổi dù % trùng giữa phạm vi); remount theo fingerprint số liệu + center đọc meta từ options.
+- DB perf: nộp/duyệt minh chứng chỉ `recomputeScoresForScope(broker × task_date)` thay vì full wipe `score_daily`; full recompute giữ cho `/api/recompute` / restore / reset; upsert theo unique key; paginate raw event loaders (`loadPlatformEvents`, platform-subset scores); thu hẹp cột `listScores`; timing log `[db]` trên monitor/export/recompute.
+
 ## 2026-12-10
 
 ### Fixed

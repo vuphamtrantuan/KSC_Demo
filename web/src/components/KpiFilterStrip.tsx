@@ -128,6 +128,7 @@ export function KpiFilterStrip({
   note,
   side,
   evidence,
+  showPlatformPie = true,
 }: {
   metricStats: MetricStatMap;
   platformStats: PlatformStatMap;
@@ -138,6 +139,8 @@ export function KpiFilterStrip({
   side?: React.ReactNode;
   /** Full-width row above the platform/review pair. */
   evidence?: React.ReactNode;
+  /** Employee view moves the pie next to Tài khoản công việc. */
+  showPlatformPie?: boolean;
 }) {
   // Scope is cookie-only; table drill-downs encode patches on SoftLink hrefs.
   const queryKey = "";
@@ -209,15 +212,23 @@ export function KpiFilterStrip({
 
       {evidence ? <div className="kpi-evidence-slot">{evidence}</div> : null}
 
-      <div className="kpi-bottom-row">
-        <section className="card kpi-platform-section">
-          <div className="hd">
-            <h2>Đóng góp nền tảng</h2>
-          </div>
-          <PlatformSharePie platformStats={platformStats} />
-        </section>
-        {side ? <aside className="kpi-review-panel side">{side}</aside> : null}
-      </div>
+      {showPlatformPie || side ? (
+        <div
+          className={`kpi-bottom-row${
+            !showPlatformPie && side ? " kpi-layout-side-only" : ""
+          }`}
+        >
+          {showPlatformPie ? (
+            <section className="card kpi-platform-section">
+              <div className="hd">
+                <h2>Đóng góp nền tảng</h2>
+              </div>
+              <PlatformSharePie platformStats={platformStats} />
+            </section>
+          ) : null}
+          {side ? <aside className="kpi-review-panel side">{side}</aside> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

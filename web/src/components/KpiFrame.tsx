@@ -38,6 +38,7 @@ export function KpiFrame({
   side,
   evidence,
   note,
+  showPlatformPie = true,
 }: {
   metrics: Record<string, MetricBlock>;
   /** Per-platform contribution (share of volume) — not compliance %. */
@@ -53,6 +54,8 @@ export function KpiFrame({
   /** Full-width evidence mix row, above the platform/review pair. */
   evidence?: React.ReactNode;
   note?: string;
+  /** When false, omit pie (employee layout places it beside accounts). */
+  showPlatformPie?: boolean;
 }) {
   const metricStats: Record<string, FilterStatBlock> = {};
   for (const m of ALL_METRICS) {
@@ -71,6 +74,7 @@ export function KpiFrame({
         note={note}
         side={side}
         evidence={evidence}
+        showPlatformPie={showPlatformPie}
       />
     </Suspense>
   );

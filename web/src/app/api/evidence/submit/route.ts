@@ -8,7 +8,7 @@ import {
   uploadEvidenceImage,
 } from "@/lib/evidenceStorage";
 import { syncSubmissionToActivity } from "@/lib/promoteEvidence";
-import { recomputeScores } from "@/lib/recompute";
+import { recomputeScoresForScope } from "@/lib/recompute";
 import { createServerClient } from "@/lib/supabase/server";
 import { toLocalDate } from "@/lib/timeWindow";
 
@@ -207,7 +207,10 @@ export async function POST(request: Request) {
       "PENDING",
       { isDuplicate },
     );
-    const recompute = await recomputeScores();
+    const recompute = await recomputeScoresForScope({
+      brokerIds: [brokerId],
+      dates: [taskDate],
+    });
 
     await supabase.from("audit_log").insert({
       actor_role: "broker",

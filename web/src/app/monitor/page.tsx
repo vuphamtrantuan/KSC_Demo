@@ -12,6 +12,8 @@ import {
 import { ALL_PLATFORMS, withFilters } from "@/lib/filters";
 import { requireScreen } from "@/lib/guard";
 import { mediaUrlForFile, resolveRecordImageSrc } from "@/lib/imagesRef";
+import { timed } from "@/lib/dbTiming";
+import { fetchByBrokerChunks } from "@/lib/pagedQuery";
 import { listBrokers, listRules } from "@/lib/queries";
 import { getScopedScores } from "@/lib/scopedScores";
 import { createServerClient } from "@/lib/supabase/server";
@@ -68,47 +70,58 @@ function EvidenceMixRow({
   );
 }
 
-/** Load period events for platform filter-chip stats. */
+/** Load period events for platform pie (paginated — avoid PostgREST 1000-row cap). */
 async function loadPlatformEvents(
   brokerIds: string[],
   dateFrom: string,
   dateTo: string,
 ) {
-  const interactions: {
-    broker_id: string;
-    platform: string;
-    action: string;
-    evidence_status: string;
-    local_date: string;
-  }[] = [];
-  const posts: {
-    broker_id: string;
-    platform: string;
-    evidence_status: string;
-    local_date: string;
-  }[] = [];
-  if (brokerIds.length === 0) return { interactions, posts };
+  if (brokerIds.length === 0) {
+    return {
+      interactions: [] as {
+        broker_id: string;
+        platform: string;
+        action: string;
+        evidence_status: string;
+        local_date: string;
+      }[],
+      posts: [] as {
+        broker_id: string;
+        platform: string;
+        evidence_status: string;
+        local_date: string;
+      }[],
+    };
+  }
 
   const supabase = createServerClient();
-  for (let i = 0; i < brokerIds.length; i += 80) {
-    const chunk = brokerIds.slice(i, i + 80);
-    const [iRes, pRes] = await Promise.all([
-      supabase
-        .from("interaction_events")
-        .select("broker_id, platform, action, evidence_status, local_date")
-        .in("broker_id", chunk)
-        .gte("local_date", dateFrom)
-        .lte("local_date", dateTo),
-      supabase
-        .from("post_events")
-        .select("broker_id, platform, evidence_status, local_date")
-        .in("broker_id", chunk)
-        .gte("local_date", dateFrom)
-        .lte("local_date", dateTo),
-    ]);
-    interactions.push(...(iRes.data ?? []));
-    posts.push(...(pRes.data ?? []));
-  }
+  const [interactions, posts] = await Promise.all([
+    fetchByBrokerChunks<{
+      broker_id: string;
+      platform: string;
+      action: string;
+      evidence_status: string;
+      local_date: string;
+    }>(
+      supabase,
+      "interaction_events",
+      "broker_id, platform, action, evidence_status, local_date",
+      brokerIds,
+      (q) => q.gte("local_date", dateFrom).lte("local_date", dateTo),
+    ),
+    fetchByBrokerChunks<{
+      broker_id: string;
+      platform: string;
+      evidence_status: string;
+      local_date: string;
+    }>(
+      supabase,
+      "post_events",
+      "broker_id, platform, evidence_status, local_date",
+      brokerIds,
+      (q) => q.gte("local_date", dateFrom).lte("local_date", dateTo),
+    ),
+  ]);
   return { interactions, posts };
 }
 
@@ -374,6 +387,7 @@ export default async function MonitorPage() {
         <KpiFrame
           metrics={employeeMetrics}
           platformStats={employeePlatformStats}
+          showPlatformPie={false}
           tableTitle="Tổng hợp kỳ · công việc hoàn thành"
           tableHint={`${broker.display_name} · ${filters.dateFrom} → ${filters.dateTo}`}
           rows={[
@@ -405,6 +419,7 @@ export default async function MonitorPage() {
             rules={rules}
             taskDate={taskDate}
             taskEvidence={taskEvidence}
+            platformStats={employeePlatformStats}
             companyPosts={(companyPosts ?? []).map((p) => ({
               company_post_id: String(p.company_post_id),
               assigned_date: String(p.assigned_date ?? ""),
@@ -441,10 +456,17 @@ export default async function MonitorPage() {
     ...filters,
     platforms: [...ALL_PLATFORMS],
   };
+  // KPI from precomputed score_daily; pie uses a separate paginated event pass
+  // (cannot derive platform share from rollup platform='' score rows).
   const [scores, rules, platformEvents] = await Promise.all([
-    getScopedScores(brokerIds, scoreFilters) as Promise<ScoreDaily[]>,
+    timed(
+      "monitor.getScopedScores",
+      () => getScopedScores(brokerIds, scoreFilters) as Promise<ScoreDaily[]>,
+    ),
     listRules(),
-    loadPlatformEvents(brokerIds, filters.dateFrom, filters.dateTo),
+    timed("monitor.loadPlatformEvents", () =>
+      loadPlatformEvents(brokerIds, filters.dateFrom, filters.dateTo),
+    ),
   ]);
   const { departments, company } = aggregateScope(brokers, scores);
   const platformStats = buildPlatformStats(
