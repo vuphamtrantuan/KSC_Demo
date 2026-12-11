@@ -6,13 +6,15 @@ import { DEMO_SESSION_COOKIE } from "@/lib/demoSessionConstants";
  * Full HMAC verify happens in Node (getDemoSession); Edge only checks presence.
  * Identity is never taken from URL role / brokerId / departmentId.
  * Strip all page query strings so filters/identity cannot be spoofed via URL.
- * The home portal and the quotation module (/quotation) need no session.
+ * The home portal, pitch deck (/pitch), and quotation module need no session.
  */
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (
     pathname === "/" ||
+    pathname === "/pitch" ||
+    pathname.startsWith("/pitch/") ||
     pathname === "/quotation" ||
     pathname.startsWith("/quotation/") ||
     pathname.startsWith("/api/demo-session") ||

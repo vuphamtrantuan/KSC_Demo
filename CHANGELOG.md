@@ -2,6 +2,15 @@
 
 ## 2026-12-11
 
+### Added
+
+- Trang `/pitch`: thuyết trình mở đầu dạng HTML slide deck, điều hướng ←/→/Space/swipe; portal nút **Mở thuyết trình mở đầu** mở trang này thay vì PDF ~3MB; middleware cho phép `/pitch` không cần session.
+- `/pitch`: gộp pain + nhu cầu thành 1 slide — list đủ pain point (Nhóm/Vấn đề/Hậu quả), nhóm theo 3 đối tượng; gộp 3 slide vấn đề/giải pháp thành 1 bảng; SIPOC dạng table.
+- `/pitch` pain Ban ĐH: hậu quả «Quy định đổi liên tục» = lịch sử/thành tích xáo trộn theo thời điểm ban hành (không còn «hard-code»).
+- `/pitch`: gộp slide Ý tưởng + Giải pháp/đánh đổi + Ba nguyên tắc thành 1 slide.
+- `/pitch` slide Bài toán: bổ sung phạm vi nền tảng / ba cấp / quy mô pilot→full + ghi chú chỉ tiêu độc lập.
+- `/pitch`: gộp 3 phương án tiếp cận thành 1 slide (luồng + ưu + đánh đổi; GP2 có nhãn SaaS theo users).
+
 ### Changed
 
 - Nhân viên (`/monitor` lọc NV): **Đóng góp nền tảng** chuyển xuống cùng hàng với **Tài khoản công việc** (bớt khoảng trống dọc); company/department giữ pie ở hàng KPI dưới.

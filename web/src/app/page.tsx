@@ -31,7 +31,17 @@ export default function HomePage() {
             <li>Hàng đợi duyệt minh chứng, quy định chỉ tiêu</li>
             <li>Đổi vai trò ngay tại huy hiệu trên thanh trên</li>
           </ul>
-          <MonitorEntryButton />
+          <div className="portal-actions">
+            <MonitorEntryButton />
+            <Link
+              className="btn o portal-link"
+              href="/pitch"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Mở thuyết trình mở đầu
+            </Link>
+          </div>
         </section>
 
         <section className="portal-card">
