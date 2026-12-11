@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
   PITCH_SLIDES,
   type PitchBlock,
@@ -289,26 +289,30 @@ function Block({ block }: { block: PitchBlock }) {
       );
     case "approaches":
       return (
-        <div className="pitch-approaches">
+        <div className="pitch-approaches" role="list">
           {block.items.map((item) => (
-            <section key={item.eyebrow} className="pitch-approach">
-              <div className="pitch-approach-head">
+            <Fragment key={item.eyebrow}>
+              <div className="pitch-approach-cell pitch-approach-head" role="listitem">
                 <p className="pitch-eyebrow">{item.eyebrow}</p>
                 {item.badge ? (
                   <span className="pitch-approach-badge">{item.badge}</span>
-                ) : null}
+                ) : (
+                  <span className="pitch-approach-badge-slot" aria-hidden />
+                )}
               </div>
-              <h2>{item.title}</h2>
-              <p className="pitch-approach-flow">
+              <h2 className="pitch-approach-cell pitch-approach-title">
+                {item.title}
+              </h2>
+              <p className="pitch-approach-cell pitch-approach-flow">
                 <strong>Luồng:</strong> {item.flow}
               </p>
-              <p className="pitch-pro">
+              <p className="pitch-approach-cell pitch-pro">
                 <strong>Ưu:</strong> {item.pros}
               </p>
-              <p className="pitch-con">
+              <p className="pitch-approach-cell pitch-con">
                 <strong>Đánh đổi:</strong> {item.cons}
               </p>
-            </section>
+            </Fragment>
           ))}
         </div>
       );

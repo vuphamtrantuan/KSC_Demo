@@ -1156,8 +1156,15 @@ a {
   padding: 0 14px;
   border-radius: 8px;
   border: 1px solid var(--brand);
-  font: 600 13px var(--font-body), Inter, sans-serif;
+  font: 600 13px / 1 var(--font-body), Inter, sans-serif;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+  vertical-align: middle;
 }
 
 .chip {
@@ -3889,10 +3896,7 @@ table.data tr.tot td {
   padding: 0 12px;
   font-size: 12px;
   width: auto;
-}
-
-.pitch-top-link {
-  text-decoration: none;
+  line-height: 1;
 }
 
 .pitch-stage {
@@ -4230,22 +4234,24 @@ table.data tr.tot td {
   color: #24383d;
 }
 
+/* Flat 5×3 grid (auto-flow column): head/title/flow/ưu/đánh đổi align across solutions */
 .pitch-approaches {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-rows: auto auto auto auto auto;
+  grid-auto-flow: column;
+  column-gap: 12px;
+  row-gap: 0;
   align-items: stretch;
 }
 
-.pitch-approach {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+.pitch-approach-cell {
+  margin: 0;
   background: #fafcfc;
-  min-height: 0;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  padding: 8px 14px;
+  box-sizing: border-box;
 }
 
 .pitch-approach-head {
@@ -4254,6 +4260,13 @@ table.data tr.tot td {
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  border-radius: 12px 12px 0 0;
+}
+
+.pitch-approach-head .pitch-eyebrow {
+  margin: 0;
 }
 
 .pitch-approach-badge {
@@ -4269,8 +4282,13 @@ table.data tr.tot td {
   border: 1px solid #fdba74;
 }
 
-.pitch-approach h2 {
-  margin: 0;
+.pitch-approach-badge-slot {
+  display: inline-block;
+  height: 20px;
+  min-width: 1px;
+}
+
+.pitch-approach-title {
   font-size: 15px;
   font-weight: 700;
   color: var(--brand);
@@ -4278,16 +4296,22 @@ table.data tr.tot td {
 }
 
 .pitch-approach-flow {
-  margin: 0;
   font-size: 13px;
   line-height: 1.5;
   color: #24383d;
 }
 
-.pitch-approach .pitch-pro,
-.pitch-approach .pitch-con {
+.pitch-approaches .pitch-pro,
+.pitch-approaches .pitch-con {
   font-size: 12px;
-  padding: 8px 10px;
+  line-height: 1.45;
+  border-radius: 0;
+}
+
+.pitch-approaches .pitch-con {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0 0 12px 12px;
 }
 
 .pitch-solution {
@@ -4372,9 +4396,23 @@ table.data tr.tot td {
   }
 
   .pitch-columns,
-  .pitch-sipoc,
+  .pitch-sipoc {
+    grid-template-columns: 1fr;
+  }
+
   .pitch-approaches {
     grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-auto-flow: row;
+    row-gap: 0;
+  }
+
+  .pitch-approaches .pitch-approach-head {
+    margin-top: 12px;
+  }
+
+  .pitch-approaches .pitch-approach-head:first-child {
+    margin-top: 0;
   }
 
   .pitch-slide {

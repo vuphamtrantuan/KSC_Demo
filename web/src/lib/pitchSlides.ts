@@ -385,6 +385,7 @@ export const PITCH_SLIDES: PitchSlide[] = [
             flow: "Môi giới → Bot → Web app (Sổ cái, KPI ba cấp, Duyệt và nhật ký); khối AI gợi ý nối vào web app.",
             pros: "Làm chủ sổ cái / KPI / duyệt và nhật ký; AI chỉ gợi ý, người quyết định cuối; không phụ thuộc SaaS quản lý theo số users.",
             cons: "Phải tự build và bảo trì bot + web app; chi phí phát triển và vận hành nội bộ.",
+            badge: "Chi phí hạ tầng và bảo trì",
           },
           {
             eyebrow: "Giải pháp 2",
@@ -400,6 +401,7 @@ export const PITCH_SLIDES: PitchSlide[] = [
             flow: "Lõi AI ở giữa nối Zalo, Facebook, Excel/Drive, Web app; bên dưới Admin dashboard (theo dõi, khắc phục).",
             pros: "Giống giải pháp 2, nhưng không cần chi phí SaaS Management bên thứ ba (AI phụ trách).",
             cons: "Chi phí AI rất lớn vì hầu như các công việc đều qua AI.",
+            badge: "Chi phí AI Agent và APIs",
           },
         ],
       },

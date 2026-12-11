@@ -13,6 +13,8 @@
 
 ### Changed
 
+- `/pitch`: `.btn` / link căn giữa chữ; 3 phương án dùng grid `auto-flow: column` để hàng (tiêu đề / luồng / ưu / đánh đổi) thẳng hàng ngang.
+- `/pitch` badge chi phí trên cả 3 giải pháp: GP1 hạ tầng/bảo trì · GP2 SaaS theo users · GP3 AI Agent/APIs.
 - Nhân viên (`/monitor` lọc NV): **Đóng góp nền tảng** chuyển xuống cùng hàng với **Tài khoản công việc** (bớt khoảng trống dọc); company/department giữ pie ở hàng KPI dưới.
 
 ### Fixed
